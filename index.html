@@ -1,11 +1,1272 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="light">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Daily Word</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#faf8f5" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Daily Word — 365-Day Bible Reading Tracker</title>
+
+  <!-- Google Fonts: Newsreader (Editorial Serif) & Inter (Crisp UI Sans) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['Newsreader', 'Georgia', 'serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            parchment: {
+              50: '#fdfcfa',
+              100: '#faf8f5',
+              200: '#f3efe8',
+              300: '#e6dfd3',
+              800: '#292524',
+              900: '#1c1917',
+              950: '#141210',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Custom scrollbar & subtle animations */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .font-editorial {
+      font-family: 'Newsreader', Georgia, serif;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.95); opacity: 0; }
+      70% { transform: scale(1.02); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes confettiPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    .animate-celebrate {
+      animation: confettiPulse 0.4s ease-in-out;
+    }
+    /* Hide scrollbar for horizontal month pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
 </head>
-<body>
-  <h1>Daily Word</h1>
+<body class="bg-parchment-100 text-stone-800 dark:bg-parchment-950 dark:text-stone-100 transition-colors duration-200 min-h-screen pb-24">
+
+  <!-- Top App Bar -->
+  <header class="sticky top-0 z-30 bg-parchment-100/90 dark:bg-parchment-950/90 backdrop-blur-md border-b border-parchment-300/80 dark:border-stone-800">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-amber-800 dark:bg-amber-600 text-parchment-50 flex items-center justify-center shadow-sm">
+          <!-- Open Book Icon -->
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-editorial text-xl font-bold tracking-tight leading-none text-stone-900 dark:text-stone-50">Daily Word</h1>
+          <p class="text-[11px] font-medium text-stone-500 dark:text-stone-400 mt-0.5" id="headerSubtitle">Starts Dec 1, 2026</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Import PDF/CSV Button -->
+        <button onclick="openModal('importModal')" title="Import PDF or CSV Plan" class="px-2.5 py-2 rounded-xl text-xs font-medium bg-parchment-200 hover:bg-parchment-300/70 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 flex items-center gap-1.5 transition">
+          <svg class="w-4 h-4 text-amber-700 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden sm:inline">Import Plan</span>
+        </button>
+
+        <!-- 6 AM Notification Setup Button -->
+        <button onclick="openModal('notifyModal')" title="6:00 AM CT Push Setup" class="p-2 rounded-xl bg-parchment-200 hover:bg-parchment-300/70 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 relative transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-600"></span>
+        </button>
+
+        <!-- Date Simulator & Settings Button -->
+        <button onclick="openModal('settingsModal')" title="Date Simulator & Settings" class="p-2 rounded-xl bg-parchment-200 hover:bg-parchment-300/70 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+        </button>
+
+        <!-- Dark Mode Toggle -->
+        <button onclick="toggleDarkMode()" title="Toggle Theme" class="p-2 rounded-xl bg-parchment-200 hover:bg-parchment-300/70 dark:bg-stone-800 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-200 transition">
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-2xl mx-auto px-4 pt-5 space-y-5">
+
+    <!-- Simulation Banner (Visible when simulating a future/custom date) -->
+    <div id="simBanner" class="hidden bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 rounded-2xl px-4 py-2.5 flex items-center justify-between text-xs">
+      <div class="flex items-center gap-2 text-indigo-900 dark:text-indigo-200">
+        <span class="inline-flex h-2 w-2 rounded-full bg-indigo-500 animate-ping"></span>
+        <span>Simulating Date: <strong id="simBannerDate">Dec 15, 2026</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="shiftSimDate(-1)" class="px-2 py-1 rounded bg-white dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-700 font-semibold hover:bg-indigo-100">-1d</button>
+        <button onclick="shiftSimDate(1)" class="px-2 py-1 rounded bg-white dark:bg-indigo-900 border border-indigo-200 dark:border-indigo-700 font-semibold hover:bg-indigo-100">+1d</button>
+        <button onclick="resetSimDate()" class="text-indigo-600 dark:text-indigo-300 underline font-medium ml-1">Reset</button>
+      </div>
+    </div>
+
+    <!-- 1. TOP PACE DASHBOARD CARD -->
+    <section class="bg-parchment-50 dark:bg-stone-900 rounded-3xl p-5 border border-parchment-300/90 dark:border-stone-800 shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400">
+            <span id="currentDateLabel">Today: Nov 29, 2026</span>
+            <span>•</span>
+            <button onclick="openModal('settingsModal')" class="text-amber-700 dark:text-amber-400 hover:underline font-semibold">Simulate Date</button>
+          </div>
+          <h2 class="font-editorial text-2xl font-bold text-stone-900 dark:text-stone-50 mt-1" id="scheduledDayHeadline">
+            Starts in 2 Days (Dec 1)
+          </h2>
+        </div>
+
+        <!-- Dynamic Pace Badge -->
+        <div id="paceBadge" class="px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 shadow-xs bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border border-sky-200 dark:border-sky-800">
+          <span id="paceIcon">✨</span>
+          <span id="paceText">Ready to Begin</span>
+        </div>
+      </div>
+
+      <!-- Progress Bar & Metrics -->
+      <div class="mt-5">
+        <div class="flex items-end justify-between text-xs mb-2">
+          <div>
+            <span class="text-stone-500 dark:text-stone-400">Overall Progress: </span>
+            <strong class="text-stone-900 dark:text-stone-100 text-sm" id="completedFraction">0 / 365 days</strong>
+          </div>
+          <span class="font-bold text-amber-800 dark:text-amber-400 text-sm" id="completedPercent">0.0%</span>
+        </div>
+        <div class="w-full h-3 bg-parchment-200 dark:bg-stone-800 rounded-full overflow-hidden p-0.5">
+          <div id="progressBarFill" class="h-full bg-gradient-to-r from-amber-700 to-amber-500 dark:from-amber-600 dark:to-amber-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div class="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mt-2">
+          <span id="expectedStatsLabel">Target by today: Day 0</span>
+          <span id="streakLabel">Current streak: 0 days</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. "UP NEXT TO READ" HERO CARD -->
+    <section id="upNextCard" class="bg-gradient-to-br from-amber-900 via-stone-900 to-stone-950 dark:from-stone-900 dark:via-stone-900 dark:to-black text-parchment-50 rounded-3xl p-6 shadow-md border border-amber-800/40 dark:border-stone-800 relative overflow-hidden">
+      <!-- Subtle decorative background circle -->
+      <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-200 border border-amber-400/30">
+          Up Next in Sequence
+        </span>
+        <span id="upNextTargetDate" class="text-xs font-medium text-stone-300">
+          Scheduled: Tue, Dec 1, 2026
+        </span>
+      </div>
+
+      <div class="mt-4">
+        <div class="text-xs font-semibold uppercase tracking-widest text-amber-300/90" id="upNextDayLabel">
+          DAY 1 OF 365
+        </div>
+        <h3 class="font-editorial text-2xl sm:text-3xl font-bold text-white mt-1 leading-snug" id="upNextPassages">
+          Genesis 1–3; Psalm 1
+        </h3>
+        <p class="text-xs text-stone-300 mt-1.5" id="upNextTheme">
+          Creation, the Fall & The Way of the Righteous
+        </p>
+      </div>
+
+      <!-- Direct Read Links -->
+      <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t border-white/10">
+        <span class="text-[11px] text-stone-400 mr-1">Read now:</span>
+        <a id="youVersionLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition">
+          <span>YouVersion</span>
+          <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+        </a>
+        <a id="esvLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-white transition">
+          <span>ESV.org</span>
+          <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
+        </a>
+      </div>
+
+      <!-- Primary Mark Complete CTA -->
+      <button id="markNextCompleteBtn" onclick="completeUpNextDay()" class="mt-5 w-full py-3.5 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-stone-950 font-bold text-sm sm:text-base shadow-lg shadow-amber-950/40 flex items-center justify-center gap-2 transition cursor-pointer">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="markNextBtnLabel">Mark Day 1 Complete</span>
+      </button>
+    </section>
+
+    <!-- 3. LIVE 6:00 AM CT PUSH NOTIFICATION PREVIEW CARD -->
+    <section class="bg-parchment-50 dark:bg-stone-900 rounded-3xl p-5 border border-parchment-300/90 dark:border-stone-800 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400">
+            6:00 AM CT Lock Screen Preview
+          </h3>
+        </div>
+        <button onclick="openModal('notifyModal')" class="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1">
+          <span>Test & Automate</span>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+
+      <!-- Realistic iOS/Android Push Banner Mockup -->
+      <div class="bg-white/95 dark:bg-stone-800/95 backdrop-blur-md rounded-2xl p-3.5 border border-stone-200/90 dark:border-stone-700 shadow-sm">
+        <div class="flex items-center justify-between text-[11px] text-stone-500 dark:text-stone-400 mb-1">
+          <div class="flex items-center gap-1.5 font-semibold text-stone-700 dark:text-stone-200">
+            <span class="w-4 h-4 rounded bg-amber-700 text-white flex items-center justify-center text-[9px] font-bold">📖</span>
+            <span>DAILY WORD</span>
+          </div>
+          <span>6:00 AM CT</span>
+        </div>
+        <p class="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-50" id="notifPreviewTitle">
+          Day 1 (Dec 1): 2 Thessalonians 1–3; Isaiah 42
+        </p>
+        <p class="text-xs text-stone-600 dark:text-stone-300 mt-0.5 leading-relaxed" id="notifPreviewBody">
+          🗓️ Starts Dec 1, 2026! Tap to read Day 1 on YouVersion or check off your progress.
+        </p>
+      </div>
+    </section>
+
+    <!-- 4. FILTERABLE CHECKLIST & MONTH NAVIGATION -->
+    <section class="space-y-3 pt-1">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 class="font-editorial text-xl font-bold text-stone-900 dark:text-stone-50">Reading Schedule</h3>
+
+        <!-- Status Filter Pills -->
+        <div class="inline-flex p-1 rounded-xl bg-parchment-200 dark:bg-stone-800 self-start">
+          <button onclick="setFilterStatus('all')" id="filter-all" class="filter-tab px-3 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-stone-700 text-stone-900 dark:text-white shadow-xs transition">All (365)</button>
+          <button onclick="setFilterStatus('unread')" id="filter-unread" class="filter-tab px-3 py-1 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition">Unread</button>
+          <button onclick="setFilterStatus('completed')" id="filter-completed" class="filter-tab px-3 py-1 rounded-lg text-xs font-semibold text-stone-600 dark:text-stone-400 hover:text-stone-900 transition">Done</button>
+        </div>
+      </div>
+
+      <!-- Search Input -->
+      <div class="relative">
+        <svg class="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input type="text" id="searchInput" oninput="renderList()" placeholder="Search book, chapter, or day (e.g., Romans, Psalm 23, Day 45)..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-parchment-50 dark:bg-stone-900 border border-parchment-300 dark:border-stone-800 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/40" />
+      </div>
+
+      <!-- Horizontal Month Jump Pills -->
+      <div id="monthPillsContainer" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+        <!-- Populated dynamically via JS -->
+      </div>
+
+      <!-- Checklist Container -->
+      <div id="scheduleList" class="space-y-2">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Feedback Banner -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2 animate-pop">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">Day marked complete!</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: 6:00 AM CT PUSH NOTIFICATION & GITHUB ACTIONS SETUP          -->
+  <!-- ===================================================================== -->
+  <div id="notifyModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-parchment-50 dark:bg-stone-900 w-full max-w-xl rounded-t-3xl sm:rounded-3xl border border-parchment-300 dark:border-stone-800 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-parchment-200 dark:border-stone-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-editorial text-xl font-bold text-stone-900 dark:text-stone-50">6:00 AM CT Push Notifications</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Test live delivery via ntfy.sh or deploy daily background automation</p>
+        </div>
+        <button onclick="closeModal('notifyModal')" class="p-2 rounded-full hover:bg-stone-200/60 dark:hover:bg-stone-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <!-- Modal Sub-tabs -->
+      <div class="px-5 pt-3 flex gap-2 border-b border-parchment-200 dark:border-stone-800">
+        <button onclick="switchNotifyTab('test')" id="ntab-test" class="pb-2.5 text-xs font-bold border-b-2 border-amber-700 text-amber-800 dark:text-amber-400">1. Live Phone Test (ntfy.sh)</button>
+        <button onclick="switchNotifyTab('cron')" id="ntab-cron" class="pb-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-stone-800 dark:hover:text-stone-200">2. 6:00 AM CT GitHub Action</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Tab 1: Live Test via ntfy.sh -->
+        <div id="notifyPanel-test" class="space-y-4">
+          <div class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 rounded-2xl p-3.5 text-xs text-amber-950 dark:text-amber-200 space-y-1.5">
+            <p class="font-bold">How to receive notifications on your phone in 60 seconds:</p>
+            <ol class="list-decimal list-inside space-y-1 text-amber-900 dark:text-amber-300">
+              <li>Install the free <strong>ntfy</strong> app on iOS or Android (no account needed).</li>
+              <li>Tap <strong>+</strong> in the app and subscribe to a unique private topic name (e.g., <code class="bg-amber-200/60 dark:bg-amber-900 px-1 rounded">daily-word-2026-alex</code>).</li>
+              <li>Enter that same topic below and hit <strong>Send Live Test Notification</strong>!</li>
+            </ol>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">Your Private ntfy.sh Topic</label>
+            <div class="flex gap-2">
+              <input type="text" id="ntfyTopicInput" placeholder="e.g. bible-plan-dec2026-xyz" class="flex-1 px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+              <button onclick="saveNtfyTopic()" class="px-4 py-2.5 rounded-xl bg-stone-200 dark:bg-stone-700 font-semibold text-xs hover:bg-stone-300 dark:hover:bg-stone-600 transition">Save</button>
+            </div>
+          </div>
+
+          <div class="bg-stone-100 dark:bg-stone-800/80 rounded-2xl p-3.5 space-y-1">
+            <div class="text-[11px] font-bold text-stone-500 uppercase">Payload Preview (Reflects Your Current Progress)</div>
+            <div class="text-xs font-bold text-stone-900 dark:text-white" id="modalNotifTitle">Day 1 (Dec 1): 2 Thessalonians 1–3; Isaiah 42</div>
+            <div class="text-xs text-stone-600 dark:text-stone-300" id="modalNotifBody">Right on pace!</div>
+          </div>
+
+          <button onclick="sendTestNtfyPush()" id="sendTestPushBtn" class="w-full py-3 rounded-2xl bg-amber-700 hover:bg-amber-600 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+            <span>Send Live Test Notification Now</span>
+          </button>
+          <p id="ntfyStatusMsg" class="text-xs text-center font-medium hidden"></p>
+        </div>
+
+        <!-- Tab 2: 6:00 AM CT GitHub Actions Automation -->
+        <div id="notifyPanel-cron" class="hidden space-y-3 text-xs">
+          <p class="text-stone-600 dark:text-stone-300 leading-relaxed">
+            Because browser tabs sleep overnight, pair this PWA with a free <strong>GitHub Actions cron job</strong> + <strong>Supabase</strong> (or JSON gist) to fire the <code>ntfy.sh</code> push automatically every morning at <strong>6:00 AM Central Time</strong>.
+          </p>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-stone-700 dark:text-stone-200">.github/workflows/daily-reading-push.yml</span>
+              <button onclick="copyCodeBlock('yamlCode')" class="text-amber-700 dark:text-amber-400 font-semibold hover:underline">Copy YAML</button>
+            </div>
+            <pre id="yamlCode" class="p-3 rounded-xl bg-stone-950 text-stone-100 overflow-x-auto text-[11px] leading-relaxed">name: 6AM CT Bible Reading Push
+on:
+  schedule:
+    # 12:00 UTC = 6:00 AM CST (Standard Time)
+    # 11:00 UTC = 6:00 AM CDT (Daylight Saving Time)
+    - cron: '0 12 * * *'
+  workflow_dispatch: # Allows manual trigger anytime
+
+jobs:
+  send-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: node scripts/send-daily-reading.js
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          START_DATE: '2026-12-01'</pre>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="font-bold text-stone-700 dark:text-stone-200">scripts/send-daily-reading.js</span>
+              <button onclick="copyCodeBlock('jsCronCode')" class="text-amber-700 dark:text-amber-400 font-semibold hover:underline">Copy Script</button>
+            </div>
+            <pre id="jsCronCode" class="p-3 rounded-xl bg-stone-950 text-stone-100 overflow-x-auto text-[11px] leading-relaxed">// Fetches unread days from Supabase, calculates pace, pushes via ntfy.sh
+const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/reading_plan?select=*&order=day.asc`, {
+  headers: { apikey: process.env.SUPABASE_KEY, Authorization: `Bearer ${process.env.SUPABASE_KEY}` }
+});
+const rows = await res.json();
+const completedCount = rows.filter(r => r.completed).length;
+const nextReading = rows.find(r => !r.completed);
+
+const start = new Date(process.env.START_DATE + 'T00:00:00-06:00');
+const today = new Date();
+const expectedDays = Math.max(0, Math.floor((today - start) / 86400000) + 1);
+const delta = completedCount - expectedDays;
+
+const paceMsg = delta > 0 ? `🔥 ${delta} days ahead of pace!`
+              : delta < 0 ? `⏳ ${Math.abs(delta)} days behind pace`
+              : `✅ Right on pace!`;
+
+if (nextReading) {
+  await fetch(`https://ntfy.sh/${process.env.NTFY_TOPIC}`, {
+    method: 'POST',
+    headers: {
+      'Title': `Day ${nextReading.day}: ${nextReading.passages}`,
+      'Tags': 'book,sparkles',
+      'Click': `https://www.bible.com/search/bible?q=${encodeURIComponent(nextReading.passages)}`
+    },
+    body: `${paceMsg} (${completedCount}/365 complete)`
+  });
+}</pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: IMPORT PDF TEXT OR CSV PLAN                                  -->
+  <!-- ===================================================================== -->
+  <div id="importModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-parchment-50 dark:bg-stone-900 w-full max-w-xl rounded-t-3xl sm:rounded-3xl border border-parchment-300 dark:border-stone-800 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-parchment-200 dark:border-stone-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-editorial text-xl font-bold text-stone-900 dark:text-stone-50">Import PDF or CSV Plan</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Paste copied text from your Squarespace PDF or upload a .csv / .txt file</p>
+        </div>
+        <button onclick="closeModal('importModal')" class="p-2 rounded-full hover:bg-stone-200/60 dark:hover:bg-stone-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <div class="bg-parchment-200/70 dark:bg-stone-800/80 rounded-2xl p-3.5 space-y-1.5 text-stone-700 dark:text-stone-300">
+          <p class="font-bold">Calendar-Aligned Smart Parser:</p>
+          <p>Open your <em>2025 Bible Reading Plan.pdf</em>, press <strong>Ctrl+A / Cmd+A</strong> to select all text, copy it, and paste it below. When the toggle below is checked, the parser automatically detects December readings (<strong>Dec 1–31</strong>) and places them first for <strong>Dec 2026</strong>, wrapping <strong>Jan 1–Nov 30</strong> seamlessly into <strong>2027</strong>!</p>
+        </div>
+
+        <!-- December-First Alignment Toggle -->
+        <label class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 cursor-pointer">
+          <div>
+            <span class="font-bold text-amber-950 dark:text-amber-200 block">Start with December readings on Dec 1, 2026</span>
+            <span class="text-[11px] text-amber-800/90 dark:text-amber-300/80">Rotates Dec 1–31 to the top (Dec 2026), followed by Jan–Nov (2027)</span>
+          </div>
+          <input type="checkbox" id="rotateDecemberToggle" checked onchange="if(document.getElementById('importTextarea').value.trim()) previewParsedPlan();" class="w-5 h-5 rounded accent-amber-700 cursor-pointer shrink-0" />
+        </label>
+
+        <div class="flex items-center justify-between">
+          <label class="font-bold uppercase tracking-wider text-stone-500">Paste Plan Text or CSV</label>
+          <label class="cursor-pointer text-amber-700 dark:text-amber-400 font-semibold hover:underline">
+            <span>Upload .txt / .csv file</span>
+            <input type="file" accept=".txt,.csv" onchange="handleFileUpload(event)" class="hidden" />
+          </label>
+        </div>
+
+        <textarea id="importTextarea" rows="7" placeholder="Paste full Jan–Dec text directly from your PDF (or CSV):
+Jan 1 | Genesis 1-2; Psalm 1
+Jan 2 | Genesis 3-4; Psalm 2
+...
+Dec 1 | 2 Thessalonians 1-3; Isaiah 42
+Dec 2 | 1 Timothy 1-3; Isaiah 43" class="w-full p-3.5 rounded-2xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-600"></textarea>
+
+        <div id="parsePreviewBox" class="hidden p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200">
+          <strong id="parseCountText">Detected 365 days!</strong>
+          <p id="parseSampleText" class="mt-1 opacity-90 leading-relaxed"></p>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button onclick="previewParsedPlan()" class="flex-1 py-2.5 rounded-xl bg-stone-200 dark:bg-stone-800 hover:bg-stone-300 dark:hover:bg-stone-700 font-bold text-stone-800 dark:text-stone-200 transition">
+            Preview Parse
+          </button>
+          <button onclick="applyImportedPlan()" class="flex-1 py-2.5 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold shadow-sm transition">
+            Import & Replace Plan
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-parchment-200 dark:border-stone-800 flex items-center justify-between">
+          <span class="text-stone-500">Want to restore the default 365-day plan?</span>
+          <button onclick="restoreDefaultPlan()" class="text-rose-600 dark:text-rose-400 font-semibold hover:underline">Reset Default Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: DATE SIMULATOR & START DATE SETTINGS                         -->
+  <!-- ===================================================================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-parchment-50 dark:bg-stone-900 w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-parchment-300 dark:border-stone-800 shadow-2xl overflow-hidden animate-pop">
+      <div class="px-5 py-4 border-b border-parchment-200 dark:border-stone-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-editorial text-xl font-bold text-stone-900 dark:text-stone-50">Plan Dates & Simulator</h3>
+          <p class="text-xs text-stone-500 dark:text-stone-400">Configure start date or test mid-plan pace behavior</p>
+        </div>
+        <button onclick="closeModal('settingsModal')" class="p-2 rounded-full hover:bg-stone-200/60 dark:hover:bg-stone-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-5 text-xs">
+        <div>
+          <label class="block font-bold uppercase tracking-wider text-stone-500 dark:text-stone-400 mb-1.5">Plan Start Date (Day 1)</label>
+          <input type="date" id="startDateInput" onchange="updateStartDate(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-stone-800 border border-stone-300 dark:border-stone-700 text-sm font-medium" />
+          <p class="text-[11px] text-stone-500 mt-1">Default is <strong>December 1, 2026</strong> (finishes Nov 30, 2027).</p>
+        </div>
+
+        <div class="pt-4 border-t border-parchment-200 dark:border-stone-800">
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Simulate "Today's Date"</label>
+            <button onclick="resetSimDate()" class="text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 underline">Use Real Clock</button>
+          </div>
+          <input type="date" id="simDateInput" onchange="setSimDate(this.value)" class="w-full px-3.5 py-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-sm font-medium" />
+
+          <!-- Quick Jump Simulation Presets -->
+          <div class="mt-2.5">
+            <span class="text-[11px] text-stone-500 block mb-1.5">Quick Test Scenarios:</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setSimDate('2026-12-01')" class="px-2.5 py-1.5 rounded-lg bg-stone-200/80 dark:bg-stone-800 hover:bg-amber-200/60 font-semibold transition">Dec 1, 2026 (2 Thess 1–3)</button>
+              <button onclick="setSimDate('2026-12-15')" class="px-2.5 py-1.5 rounded-lg bg-stone-200/80 dark:bg-stone-800 hover:bg-amber-200/60 font-semibold transition">Dec 15, 2026 (Day 15)</button>
+              <button onclick="setSimDate('2027-01-01')" class="px-2.5 py-1.5 rounded-lg bg-stone-200/80 dark:bg-stone-800 hover:bg-amber-200/60 font-semibold transition">Jan 1, 2027 (Gen 1–2)</button>
+              <button onclick="setSimDate('2027-06-01')" class="px-2.5 py-1.5 rounded-lg bg-stone-200/80 dark:bg-stone-800 hover:bg-amber-200/60 font-semibold transition">Jun 1, 2027 (Day 183)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-parchment-200 dark:border-stone-800 flex items-center justify-between">
+          <span class="text-stone-500">Clear all checked boxes?</span>
+          <button onclick="resetAllProgress()" class="px-3 py-1.5 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300 font-bold hover:bg-rose-200 transition">Reset Checkboxes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC & 365-DAY DATASET                                   -->
+  <!-- ===================================================================== -->
+  <script>
+    // -----------------------------------------------------------------------
+    // 1. DEFAULT 365-DAY CALENDAR-ALIGNED PLAN (DEC 1, 2026 -> NOV 30, 2027)
+    //    Starts with December 1-31 readings (2 Thessalonians 1-3; Isaiah 42),
+    //    then wraps cleanly into January 1, 2027 (Genesis 1-2; Psalm 1).
+    // -----------------------------------------------------------------------
+    const DECEMBER_READINGS = [
+      { planDateLabel: "Dec 1", passages: "2 Thessalonians 1–3; Isaiah 42", theme: "Standing Firm & The Servant of the Lord" },
+      { planDateLabel: "Dec 2", passages: "1 Timothy 1–3; Isaiah 43", theme: "Sound Doctrine & Redeemed by Name" },
+      { planDateLabel: "Dec 3", passages: "1 Timothy 4–6; Isaiah 44", theme: "Godliness with Contentment & The Only God" },
+      { planDateLabel: "Dec 4", passages: "2 Timothy 1–4; Isaiah 45", theme: "Guard the Good Deposit & Cyrus Called" },
+      { planDateLabel: "Dec 5", passages: "Titus 1–3; Philemon; Isaiah 46", theme: "Grace That Trains Us & Brotherly Love" },
+      { planDateLabel: "Dec 6", passages: "Hebrews 1–2; Isaiah 47", theme: "Christ Superior to Angels" },
+      { planDateLabel: "Dec 7", passages: "Hebrews 3–4; Isaiah 48", theme: "Entering God's Sabbath Rest" },
+      { planDateLabel: "Dec 8", passages: "Hebrews 5–7; Isaiah 49", theme: "High Priest Forever After Melchizedek" },
+      { planDateLabel: "Dec 9", passages: "Hebrews 8–9; Isaiah 50", theme: "Mediator of a Better Covenant" },
+      { planDateLabel: "Dec 10", passages: "Hebrews 10; Isaiah 51", theme: "Drawing Near with Full Assurance" },
+      { planDateLabel: "Dec 11", passages: "Hebrews 11; Isaiah 52", theme: "The Great Cloud of Faith Witnesses" },
+      { planDateLabel: "Dec 12", passages: "Hebrews 12–13; Isaiah 53", theme: "Running the Race & The Pierced Servant" },
+      { planDateLabel: "Dec 13", passages: "James 1–2; Isaiah 54", theme: "Faith Proven by Action" },
+      { planDateLabel: "Dec 14", passages: "James 3–5; Isaiah 55", theme: "Taming the Tongue & Come to the Waters" },
+      { planDateLabel: "Dec 15", passages: "1 Peter 1–2; Isaiah 56", theme: "Living Hope & A Royal Priesthood" },
+      { planDateLabel: "Dec 16", passages: "1 Peter 3–5; Isaiah 57", theme: "Suffering for Righteousness' Sake" },
+      { planDateLabel: "Dec 17", passages: "2 Peter 1–3; Isaiah 58", theme: "Growing in Grace & True Fasting" },
+      { planDateLabel: "Dec 18", passages: "1 John 1–3; Isaiah 59", theme: "Walking in the Light of God's Love" },
+      { planDateLabel: "Dec 19", passages: "1 John 4–5; Isaiah 60", theme: "God Is Love & Arise, Shine" },
+      { planDateLabel: "Dec 20", passages: "2 John; 3 John; Jude; Isaiah 61", theme: "Contending for the Faith & Year of Favor" },
+      { planDateLabel: "Dec 21", passages: "Revelation 1–3; Isaiah 62", theme: "The Risen Christ & Letters to the Churches" },
+      { planDateLabel: "Dec 22", passages: "Revelation 4–6; Isaiah 63", theme: "Worthy Is the Lamb Around the Throne" },
+      { planDateLabel: "Dec 23", passages: "Revelation 7–9; Isaiah 64", theme: "A Great Multitude from Every Nation" },
+      { planDateLabel: "Dec 24", passages: "Revelation 10–12; Isaiah 65", theme: "The Kingdom of Our Lord & New Heavens" },
+      { planDateLabel: "Dec 25", passages: "Revelation 13–15; Isaiah 66", theme: "Song of Moses and the Lamb" },
+      { planDateLabel: "Dec 26", passages: "Revelation 16–18; Zechariah 12", theme: "Justice of the Almighty" },
+      { planDateLabel: "Dec 27", passages: "Revelation 19; Zechariah 13", theme: "Marriage Supper of the Lamb" },
+      { planDateLabel: "Dec 28", passages: "Revelation 20; Zechariah 14", theme: "The Reign of Christ" },
+      { planDateLabel: "Dec 29", passages: "Revelation 21; Malachi 1–2", theme: "A New Heaven and a New Earth" },
+      { planDateLabel: "Dec 30", passages: "Revelation 22:1–11; Malachi 3", theme: "The River of the Water of Life" },
+      { planDateLabel: "Dec 31", passages: "Revelation 22:12–21; Malachi 4", theme: "Come, Lord Jesus!" }
+    ];
+
+    const EARLY_JANUARY_READINGS = [
+      { planDateLabel: "Jan 1", passages: "Genesis 1–2; Psalm 1", theme: "Creation & The Way of the Righteous" },
+      { planDateLabel: "Jan 2", passages: "Genesis 3–4; Psalm 2", theme: "The Fall, Promise & Cain and Abel" },
+      { planDateLabel: "Jan 3", passages: "Genesis 5–7; Psalm 3", theme: "Noah Walks with God & The Flood" },
+      { planDateLabel: "Jan 4", passages: "Genesis 8–10; Psalm 4", theme: "Covenant Rainbow & Table of Nations" },
+      { planDateLabel: "Jan 5", passages: "Genesis 11–13; Psalm 5", theme: "Babel & The Call of Abram" },
+      { planDateLabel: "Jan 6", passages: "Genesis 14–16; Psalm 6", theme: "Melchizedek & God's Covenant Promise" },
+      { planDateLabel: "Jan 7", passages: "Genesis 17–19; Psalm 7", theme: "Covenant of Circumcision & Sodom" },
+      { planDateLabel: "Jan 8", passages: "Genesis 20–22; Psalm 8", theme: "Birth of Isaac & Mount Moriah" },
+      { planDateLabel: "Jan 9", passages: "Genesis 23–24; Psalm 9", theme: "A Bride for Isaac" },
+      { planDateLabel: "Jan 10", passages: "Genesis 25–26; Psalm 10", theme: "Jacob and Esau" },
+      { planDateLabel: "Jan 11", passages: "Genesis 27–29; Psalm 11", theme: "Jacob's Ladder at Bethel" },
+      { planDateLabel: "Jan 12", passages: "Genesis 30–31; Psalm 12", theme: "Jacob's Return to Canaan" },
+      { planDateLabel: "Jan 13", passages: "Genesis 32–34; Psalm 13", theme: "Wrestling with God at Peniel" },
+      { planDateLabel: "Dec 14", passages: "Genesis 35–37; Psalm 14", theme: "Joseph's Dreams & Betrayal" },
+      { planDateLabel: "Jan 15", passages: "Genesis 38–40; Psalm 15", theme: "Joseph in Egypt & Prison" },
+      { planDateLabel: "Jan 16", passages: "Genesis 41–42; Psalm 16", theme: "Pharaoh's Dreams & Famine" },
+      { planDateLabel: "Jan 17", passages: "Genesis 43–45; Psalm 17", theme: "Joseph Reveals Himself to His Brothers" },
+      { planDateLabel: "Jan 18", passages: "Genesis 46–47; Psalm 18:1–24", theme: "Israel Settles in Goshen" },
+      { planDateLabel: "Jan 19", passages: "Genesis 48–50; Psalm 18:25–50", theme: "What You Meant for Evil, God Meant for Good" },
+      { planDateLabel: "Jan 20", passages: "Exodus 1–3; Psalm 19", theme: "Moses & The Burning Bush" }
+    ];
+
+    // Build complete 365-day schedule starting Dec 1, 2026 (Day 1 = Dec 1) and continuing through Nov 30, 2027 (Day 365)
+    function buildDefault365Plan() {
+      const janToNovRemainingBooks = [
+        { name: "Exodus", startCh: 4, chapters: 40, theme: "Deliverance & Sinai Covenant" },
+        { name: "Leviticus", startCh: 1, chapters: 27, theme: "Holiness & Atonement" },
+        { name: "Numbers", startCh: 1, chapters: 36, theme: "Wilderness Journey" },
+        { name: "Deuteronomy", startCh: 1, chapters: 34, theme: "Covenant Renewal" },
+        { name: "Joshua", startCh: 1, chapters: 24, theme: "Entering the Promised Land" },
+        { name: "Judges", startCh: 1, chapters: 21, theme: "Cycles of Deliverance" },
+        { name: "Ruth", startCh: 1, chapters: 4, theme: "Kinsman Redeemer" },
+        { name: "1 Samuel", startCh: 1, chapters: 31, theme: "Samuel, Saul & David" },
+        { name: "2 Samuel", startCh: 1, chapters: 24, theme: "King David's Reign" },
+        { name: "1 Kings", startCh: 1, chapters: 22, theme: "Solomon's Temple & Divided Kingdom" },
+        { name: "2 Kings", startCh: 1, chapters: 25, theme: "Prophets & Exile" },
+        { name: "1 Chronicles", startCh: 1, chapters: 29, theme: "Royal Lineage & Worship" },
+        { name: "2 Chronicles", startCh: 1, chapters: 36, theme: "Judah's Kings & Restoration" },
+        { name: "Ezra", startCh: 1, chapters: 10, theme: "Rebuilding the Temple" },
+        { name: "Nehemiah", startCh: 1, chapters: 13, theme: "Rebuilding Jerusalem's Walls" },
+        { name: "Esther", startCh: 1, chapters: 10, theme: "Providence in Exile" },
+        { name: "Job", startCh: 1, chapters: 42, theme: "Suffering & God's Sovereignty" },
+        { name: "Proverbs", startCh: 1, chapters: 31, theme: "Wisdom for Daily Living" },
+        { name: "Ecclesiastes", startCh: 1, chapters: 12, theme: "Meaning Under the Sun" },
+        { name: "Song of Solomon", startCh: 1, chapters: 8, theme: "Covenant Love" },
+        { name: "Isaiah", startCh: 1, chapters: 41, theme: "Holy One of Israel & Comfort" },
+        { name: "Jeremiah", startCh: 1, chapters: 52, theme: "The New Covenant Promised" },
+        { name: "Lamentations", startCh: 1, chapters: 5, theme: "Grief & Great Faithfulness" },
+        { name: "Ezekiel", startCh: 1, chapters: 48, theme: "Valley of Dry Bones & New Temple" },
+        { name: "Daniel", startCh: 1, chapters: 12, theme: "Faithfulness in Babylon" },
+        { name: "Hosea", startCh: 1, chapters: 14, theme: "Unfailing Covenant Love" },
+        { name: "Joel", startCh: 1, chapters: 3, theme: "The Day of the Lord" },
+        { name: "Amos", startCh: 1, chapters: 9, theme: "Let Justice Roll Down" },
+        { name: "Obadiah", startCh: 1, chapters: 1, theme: "Pride & Restoration" },
+        { name: "Jonah", startCh: 1, chapters: 4, theme: "Mercy for Nineveh" },
+        { name: "Micah", startCh: 1, chapters: 7, theme: "Act Justly, Love Mercy" },
+        { name: "Nahum", startCh: 1, chapters: 3, theme: "God's Justice" },
+        { name: "Habakkuk", startCh: 1, chapters: 3, theme: "The Righteous Live by Faith" },
+        { name: "Zephaniah", startCh: 1, chapters: 3, theme: "The Lord Rejoices Over You" },
+        { name: "Haggai", startCh: 1, chapters: 2, theme: "Prioritize God's House" },
+        { name: "Zechariah", startCh: 1, chapters: 11, theme: "The Humble King Comes" },
+        { name: "Matthew", startCh: 1, chapters: 28, theme: "Jesus the Messiah King" },
+        { name: "Mark", startCh: 1, chapters: 16, theme: "Jesus the Servant King" },
+        { name: "Luke", startCh: 1, chapters: 24, theme: "Good News for All People" },
+        { name: "John", startCh: 1, chapters: 21, theme: "The Word Became Flesh" },
+        { name: "Acts", startCh: 1, chapters: 28, theme: "The Spirit & Early Church" },
+        { name: "Romans", startCh: 1, chapters: 16, theme: "The Gospel of Grace" },
+        { name: "1 Corinthians", startCh: 1, chapters: 16, theme: "Unity & Love in the Church" },
+        { name: "2 Corinthians", startCh: 1, chapters: 13, theme: "Strength in Weakness" },
+        { name: "Galatians", startCh: 1, chapters: 6, theme: "Freedom in Christ" },
+        { name: "Ephesians", startCh: 1, chapters: 6, theme: "Riches in Christ" },
+        { name: "Philippians", startCh: 1, chapters: 4, theme: "Joy in Every Circumstance" },
+        { name: "Colossians", startCh: 1, chapters: 4, theme: "Supremacy of Christ" },
+        { name: "1 Thessalonians", startCh: 1, chapters: 5, theme: "Living for Christ's Return" }
+      ];
+
+      // Build ordered calendar dates from Jan 21 to Nov 30 (non-leap year)
+      const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov"];
+      const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30];
+      const remainingCalendarLabels = [];
+      for (let m = 0; m < monthNames.length; m++) {
+        const startDay = m === 0 ? 21 : 1;
+        for (let d = startDay; d <= monthLengths[m]; d++) {
+          remainingCalendarLabels.push(`${monthNames[m]} ${d}`);
+        }
+      }
+
+      const chapterQueue = [];
+      for (const b of janToNovRemainingBooks) {
+        for (let c = b.startCh; c <= b.chapters; c++) {
+          chapterQueue.push({ book: b.name, ch: c, theme: b.theme });
+        }
+      }
+
+      const combined = [
+        ...DECEMBER_READINGS.map((item, idx) => ({
+          day: idx + 1,
+          planDateLabel: item.planDateLabel,
+          passages: item.passages,
+          theme: item.theme
+        })),
+        ...EARLY_JANUARY_READINGS.map((item, idx) => ({
+          day: DECEMBER_READINGS.length + idx + 1,
+          planDateLabel: idx === 13 ? "Jan 14" : item.planDateLabel,
+          passages: item.passages,
+          theme: item.theme
+        }))
+      ];
+
+      const remainingDays = 365 - combined.length; // 314 days (Jan 21 through Nov 30)
+      let cursor = 0;
+
+      for (let i = 0; i < remainingDays; i++) {
+        const dayNum = combined.length + 1;
+        const remainingItems = chapterQueue.length - cursor;
+        const daysLeft = remainingDays - i;
+        const countToday = Math.max(1, Math.round(remainingItems / daysLeft));
+
+        const slice = chapterQueue.slice(cursor, cursor + countToday);
+        cursor += countToday;
+
+        const grouped = [];
+        for (const item of slice) {
+          const last = grouped[grouped.length - 1];
+          if (last && last.book === item.book) {
+            last.end = item.ch;
+          } else {
+            grouped.push({ book: item.book, start: item.ch, end: item.ch });
+          }
+        }
+
+        const passageStr = grouped
+          .map(g => g.start === g.end ? `${g.book} ${g.start}` : `${g.book} ${g.start}–${g.end}`)
+          .join("; ");
+
+        const psalmNum = ((i + 20) % 150) + 1;
+        const fullPassages = `${passageStr}; Psalm ${psalmNum}`;
+        const theme = slice[0] ? slice[0].theme : "Scripture Reading";
+        const planDateLabel = remainingCalendarLabels[i] || `Day ${dayNum}`;
+
+        combined.push({ day: dayNum, planDateLabel, passages: fullPassages, theme });
+      }
+
+      return combined;
+    }
+
+    // -----------------------------------------------------------------------
+    // 2. APPLICATION STATE (In-Memory with Safe Storage Fallback)
+    // -----------------------------------------------------------------------
+    const STORAGE_KEY = 'daily_word_pwa_state_v2_dec_start';
+
+    let state = {
+      startDate: '2026-12-01',      // Default Dec 1, 2026
+      simulatedDate: null,          // YYYY-MM-DD when simulating, else null
+      completedDays: [],            // Array of completed day numbers [1, 2, ...]
+      plan: buildDefault365Plan(),  // 365 items starting Dec 1: { day, planDateLabel, passages, theme }
+      ntfyTopic: '',
+      filterStatus: 'all',          // 'all' | 'unread' | 'completed'
+      selectedMonth: 'all',         // 'all' or 'YYYY-MM'
+      darkMode: false
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+          if (!Array.isArray(state.plan) || state.plan.length === 0) {
+            state.plan = buildDefault365Plan();
+          }
+        }
+      } catch (e) {
+        // Fallback gracefully if sandbox blocks storage
+      }
+      if (state.darkMode) {
+        document.documentElement.classList.add('dark');
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore in restricted iframe
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 3. DATE & PACE CALCULATION HELPERS
+    // -----------------------------------------------------------------------
+    function parseLocalYMD(ymdStr) {
+      const [y, m, d] = ymdStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatYMD(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateObj, days) {
+      const copy = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      copy.setDate(copy.getDate() + days);
+      return copy;
+    }
+
+    function diffDays(dateA, dateB) {
+      const utcA = Date.UTC(dateA.getFullYear(), dateA.getMonth(), dateA.getDate());
+      const utcB = Date.UTC(dateB.getFullYear(), dateB.getMonth(), dateB.getDate());
+      return Math.floor((utcA - utcB) / 86400000);
+    }
+
+    function getEffectiveToday() {
+      if (state.simulatedDate) {
+        return parseLocalYMD(state.simulatedDate);
+      }
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function getTargetDateForDay(dayNumber) {
+      const start = parseLocalYMD(state.startDate);
+      return addDays(start, dayNumber - 1);
+    }
+
+    function formatPrettyDate(dateObj, includeWeekday = false) {
+      const opts = includeWeekday
+        ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }
+        : { month: 'short', day: 'numeric', year: 'numeric' };
+      return dateObj.toLocaleDateString('en-US', opts);
+    }
+
+    function computeMetrics() {
+      const start = parseLocalYMD(state.startDate);
+      const today = getEffectiveToday();
+      const totalDays = state.plan.length;
+      const completedSet = new Set(state.completedDays);
+      const completedCount = completedSet.size;
+
+      // Days elapsed since start date (1 on Dec 1, 2026; 0 if before start date)
+      const rawDiff = diffDays(today, start);
+      const expectedDaysElapsed = rawDiff < 0 ? 0 : Math.min(totalDays, rawDiff + 1);
+      const daysUntilStart = rawDiff < 0 ? Math.abs(rawDiff) : 0;
+
+      // Core Pace Formula: completedCount - expectedDaysElapsed
+      const paceDelta = completedCount - expectedDaysElapsed;
+
+      // Find first unchecked day in sequential order
+      const upNextItem = state.plan.find(item => !completedSet.has(item.day)) || null;
+
+      // Consecutive streak from Day 1 (or consecutive completed days)
+      let streak = 0;
+      for (let i = 1; i <= totalDays; i++) {
+        if (completedSet.has(i)) streak++;
+        else break;
+      }
+
+      return {
+        start,
+        today,
+        totalDays,
+        completedSet,
+        completedCount,
+        expectedDaysElapsed,
+        daysUntilStart,
+        paceDelta,
+        upNextItem,
+        streak
+      };
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. UI RENDERING
+    // -----------------------------------------------------------------------
+    function renderAll() {
+      const m = computeMetrics();
+
+      // Header subtitle
+      document.getElementById('headerSubtitle').textContent = `Starts ${formatPrettyDate(m.start)}`;
+
+      // Simulation banner
+      const simBanner = document.getElementById('simBanner');
+      if (state.simulatedDate) {
+        simBanner.classList.remove('hidden');
+        document.getElementById('simBannerDate').textContent = formatPrettyDate(m.today, true);
+      } else {
+        simBanner.classList.add('hidden');
+      }
+
+      // Top Dashboard Card
+      document.getElementById('currentDateLabel').textContent = `${state.simulatedDate ? 'Simulated' : 'Today'}: ${formatPrettyDate(m.today)}`;
+
+      if (m.daysUntilStart > 0) {
+        document.getElementById('scheduledDayHeadline').textContent = `Starts in ${m.daysUntilStart} Day${m.daysUntilStart === 1 ? '' : 's'}`;
+      } else if (m.expectedDaysElapsed >= m.totalDays) {
+        document.getElementById('scheduledDayHeadline').textContent = `Day ${m.totalDays} of ${m.totalDays} (Final Day)`;
+      } else {
+        document.getElementById('scheduledDayHeadline').textContent = `Scheduled: Day ${m.expectedDaysElapsed} of ${m.totalDays}`;
+      }
+
+      // Dynamic Pace Badge
+      const badge = document.getElementById('paceBadge');
+      const paceIcon = document.getElementById('paceIcon');
+      const paceText = document.getElementById('paceText');
+
+      badge.className = 'px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide flex items-center gap-1.5 border transition-colors ';
+
+      if (m.daysUntilStart > 0 && m.completedCount === 0) {
+        badge.className += 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800';
+        paceIcon.textContent = '🗓️';
+        paceText.textContent = 'Ready for Dec 1';
+      } else if (m.paceDelta > 0) {
+        badge.className += 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800';
+        paceIcon.textContent = '🔥';
+        paceText.textContent = `${m.paceDelta} Day${m.paceDelta === 1 ? '' : 's'} Ahead of Pace`;
+      } else if (m.paceDelta === 0) {
+        badge.className += 'bg-sky-100 text-sky-800 border-sky-200 dark:bg-sky-950 dark:text-sky-300 dark:border-sky-800';
+        paceIcon.textContent = '✅';
+        paceText.textContent = 'Right on Pace';
+      } else {
+        const behind = Math.abs(m.paceDelta);
+        badge.className += 'bg-amber-100 text-amber-900 border-amber-300 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800';
+        paceIcon.textContent = '⏳';
+        paceText.textContent = `${behind} Day${behind === 1 ? '' : 's'} Behind Pace`;
+      }
+
+      // Progress Bar
+      const pct = ((m.completedCount / m.totalDays) * 100).toFixed(1);
+      document.getElementById('completedFraction').textContent = `${m.completedCount} / ${m.totalDays} days`;
+      document.getElementById('completedPercent').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+      document.getElementById('expectedStatsLabel').textContent = `Target by today: Day ${m.expectedDaysElapsed}`;
+      document.getElementById('streakLabel').textContent = `Completed from start: ${m.streak}d`;
+
+      // Up Next Hero Card
+      if (m.upNextItem) {
+        const targetDate = getTargetDateForDay(m.upNextItem.day);
+        const planTag = m.upNextItem.planDateLabel ? ` (${m.upNextItem.planDateLabel} Plan)` : '';
+        document.getElementById('upNextTargetDate').textContent = `Scheduled: ${formatPrettyDate(targetDate, true)}`;
+        document.getElementById('upNextDayLabel').textContent = `DAY ${m.upNextItem.day} OF ${m.totalDays}${planTag}`;
+        document.getElementById('upNextPassages').textContent = m.upNextItem.passages;
+        document.getElementById('upNextTheme').textContent = m.upNextItem.theme || 'Daily Scripture Reading';
+        document.getElementById('markNextBtnLabel').textContent = `Mark Day ${m.upNextItem.day} Complete`;
+        document.getElementById('markNextCompleteBtn').disabled = false;
+
+        // Direct Bible Links (uses first passage segment for clean deep-link)
+        const primaryPassage = m.upNextItem.passages.split(';')[0].trim();
+        document.getElementById('youVersionLink').href = `https://www.bible.com/search/bible?q=${encodeURIComponent(primaryPassage)}`;
+        document.getElementById('esvLink').href = `https://www.esv.org/${encodeURIComponent(primaryPassage)}/`;
+      } else {
+        document.getElementById('upNextTargetDate').textContent = 'All 365 Days Finished!';
+        document.getElementById('upNextDayLabel').textContent = 'PLAN COMPLETE 🎉';
+        document.getElementById('upNextPassages').textContent = 'Congratulations! You finished the entire Bible!';
+        document.getElementById('upNextTheme').textContent = '365 of 365 days completed.';
+        document.getElementById('markNextBtnLabel').textContent = 'All Days Completed';
+        document.getElementById('markNextCompleteBtn').disabled = true;
+      }
+
+      // Live 6:00 AM CT Push Notification Preview
+      const notifPayload = buildNotificationPayload(m);
+      document.getElementById('notifPreviewTitle').textContent = notifPayload.title;
+      document.getElementById('notifPreviewBody').textContent = notifPayload.body;
+      document.getElementById('modalNotifTitle').textContent = notifPayload.title;
+      document.getElementById('modalNotifBody').textContent = notifPayload.body;
+
+      // Filter tab counts
+      document.getElementById('filter-all').textContent = `All (${m.totalDays})`;
+      document.getElementById('filter-unread').textContent = `Unread (${m.totalDays - m.completedCount})`;
+      document.getElementById('filter-completed').textContent = `Done (${m.completedCount})`;
+
+      renderMonthPills();
+      renderList();
+    }
+
+    function buildNotificationPayload(m) {
+      if (!m.upNextItem) {
+        return {
+          title: `🎉 Plan Complete! (${m.totalDays}/${m.totalDays} Days)`,
+          body: `You've finished every single day of your Bible reading plan!`,
+          clickUrl: 'https://www.bible.com/'
+        };
+      }
+
+      let pacePhrase = '';
+      if (m.daysUntilStart > 0 && m.completedCount === 0) {
+        pacePhrase = `Starts ${formatPrettyDate(m.start)}! Jump in early whenever you're ready.`;
+      } else if (m.paceDelta > 0) {
+        pacePhrase = `🔥 You're ${m.paceDelta} day${m.paceDelta === 1 ? '' : 's'} ahead of pace!`;
+      } else if (m.paceDelta === 0) {
+        pacePhrase = `✅ You're right on pace!`;
+      } else {
+        const behind = Math.abs(m.paceDelta);
+        pacePhrase = `⏳ You're ${behind} day${behind === 1 ? '' : 's'} behind pace — today's a great day to catch up.`;
+      }
+
+      const primaryPassage = m.upNextItem.passages.split(';')[0].trim();
+      const dateTag = m.upNextItem.planDateLabel ? ` (${m.upNextItem.planDateLabel})` : '';
+      return {
+        title: `📖 Day ${m.upNextItem.day}${dateTag}: ${m.upNextItem.passages}`,
+        body: `${pacePhrase} (${m.completedCount}/${m.totalDays} done)`,
+        clickUrl: `https://www.bible.com/search/bible?q=${encodeURIComponent(primaryPassage)}`
+      };
+    }
+
+    function renderMonthPills() {
+      const container = document.getElementById('monthPillsContainer');
+      const monthsMap = new Map();
+
+      state.plan.forEach(item => {
+        const dt = getTargetDateForDay(item.day);
+        const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        if (!monthsMap.has(ym)) {
+          const label = dt.toLocaleDateString('en-US', { month: 'short', year: '2-digit' });
+          monthsMap.set(ym, label);
+        }
+      });
+
+      let html = `<button onclick="setSelectedMonth('all')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${state.selectedMonth === 'all' ? 'bg-amber-800 text-white dark:bg-amber-600' : 'bg-parchment-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-parchment-300'}">All Months</button>`;
+
+      monthsMap.forEach((label, ym) => {
+        const active = state.selectedMonth === ym;
+        html += `<button onclick="setSelectedMonth('${ym}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${active ? 'bg-amber-800 text-white dark:bg-amber-600' : 'bg-parchment-200 dark:bg-stone-800 text-stone-600 dark:text-stone-300 hover:bg-parchment-300'}">${label}</button>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    function renderList() {
+      const container = document.getElementById('scheduleList');
+      const completedSet = new Set(state.completedDays);
+      const query = document.getElementById('searchInput').value.trim().toLowerCase();
+      const firstUnread = state.plan.find(item => !completedSet.has(item.day));
+
+      const filtered = state.plan.filter(item => {
+        const isDone = completedSet.has(item.day);
+        if (state.filterStatus === 'unread' && isDone) return false;
+        if (state.filterStatus === 'completed' && !isDone) return false;
+
+        const dt = getTargetDateForDay(item.day);
+        const ym = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        if (state.selectedMonth !== 'all' && ym !== state.selectedMonth) return false;
+
+        if (query) {
+          const haystack = `day ${item.day} ${item.passages} ${item.theme || ''} ${formatPrettyDate(dt, true)}`.toLowerCase();
+          if (!haystack.includes(query)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 px-4 bg-parchment-50 dark:bg-stone-900 rounded-2xl border border-parchment-300/70 dark:border-stone-800">
+            <p class="text-sm font-semibold text-stone-600 dark:text-stone-300">No reading days match your filter.</p>
+            <button onclick="clearFilters()" class="mt-2 text-xs font-bold text-amber-700 dark:text-amber-400 hover:underline">Reset Filters</button>
+          </div>`;
+        return;
+      }
+
+      // Render items (cap at 120 if unfiltered "All" for silky mobile scroll, with "Show All" button)
+      const showLimit = (state.selectedMonth === 'all' && !query && state.filterStatus === 'all' && !window._showAllDays) ? 60 : filtered.length;
+      const visibleItems = filtered.slice(0, showLimit);
+
+      let html = visibleItems.map(item => {
+        const isDone = completedSet.has(item.day);
+        const isUpNext = firstUnread && firstUnread.day === item.day;
+        const dt = getTargetDateForDay(item.day);
+        const dateStr = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        const primaryPassage = item.passages.split(';')[0].trim();
+
+        return `
+          <div class="group flex items-center justify-between gap-3 p-3.5 rounded-2xl border transition-all ${
+            isDone
+              ? 'bg-parchment-200/50 dark:bg-stone-900/40 border-parchment-300/60 dark:border-stone-800/70 opacity-75'
+              : isUpNext
+              ? 'bg-amber-50/90 dark:bg-amber-950/25 border-amber-400/70 dark:border-amber-700/60 shadow-xs'
+              : 'bg-parchment-50 dark:bg-stone-900 border-parchment-300/80 dark:border-stone-800 hover:border-amber-600/40'
+          }">
+            <button onclick="toggleDay(${item.day})" class="flex items-start gap-3.5 text-left flex-1 min-w-0 cursor-pointer">
+              <!-- Custom Checkbox -->
+              <div class="mt-0.5 w-6 h-6 rounded-lg flex items-center justify-center shrink-0 border-2 transition ${
+                isDone
+                  ? 'bg-emerald-600 border-emerald-600 text-white'
+                  : 'border-stone-300 dark:border-stone-600 group-hover:border-amber-600 bg-white dark:bg-stone-800'
+              }">
+                ${isDone ? '<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider ${isDone ? 'text-stone-400' : 'text-amber-800 dark:text-amber-400'}">
+                    Day ${item.day}
+                  </span>
+                  <span class="text-[11px] text-stone-400 dark:text-stone-500">• ${dateStr}</span>
+                  ${isUpNext ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-200/80 dark:bg-amber-800/70 text-amber-950 dark:text-amber-100">UP NEXT</span>' : ''}
+                </div>
+                <div class="text-sm sm:text-base font-semibold mt-0.5 truncate ${isDone ? 'line-through text-stone-500 dark:text-stone-400' : 'text-stone-900 dark:text-stone-100'}">
+                  ${item.passages}
+                </div>
+              </div>
+            </button>
+
+            <!-- Quick Open in Bible App -->
+            <a href="https://www.bible.com/search/bible?q=${encodeURIComponent(primaryPassage)}" target="_blank" rel="noopener noreferrer" title="Read on YouVersion" class="p-2 rounded-xl text-stone-400 hover:text-amber-700 dark:hover:text-amber-400 hover:bg-parchment-200/70 dark:hover:bg-stone-800 shrink-0 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+            </a>
+          </div>
+        `;
+      }).join('');
+
+      if (filtered.length > showLimit) {
+        html += `
+          <button onclick="window._showAllDays = true; renderList();" class="w-full py-3 rounded-2xl bg-parchment-200 dark:bg-stone-800 text-xs font-bold text-stone-700 dark:text-stone-200 hover:bg-parchment-300 transition">
+            Show All ${filtered.length} Days (or select a Month above)
+          </button>`;
+      }
+
+      container.innerHTML = html;
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. SMART PDF / CSV TEXT PARSER (WITH AUTOMATIC DECEMBER-FIRST ROTATION)
+    // -----------------------------------------------------------------------
+    const BIBLE_BOOKS_REGEX = /\b(Genesis|Gen|Exodus|Exod|Ex|Leviticus|Lev|Numbers|Num|Deuteronomy|Deut|Joshua|Josh|Judges|Judg|Ruth|1\s*Samuel|2\s*Samuel|1\s*Sam|2\s*Sam|1\s*Kings|2\s*Kings|1\s*Chronicles|2\s*Chronicles|1\s*Chron|2\s*Chron|Ezra|Nehemiah|Neh|Esther|Est|Job|Psalms?|Ps|Proverbs|Prov|Ecclesiastes|Eccl|Song\s*of\s*Solomon|Song|Isaiah|Isa|Jeremiah|Jer|Lamentations|Lam|Ezekiel|Ezek|Daniel|Dan|Hosea|Hos|Joel|Amos|Obadiah|Obad|Jonah|Micah|Mic|Nahum|Nah|Habakkuk|Hab|Zephaniah|Zeph|Haggai|Hag|Zechariah|Zech|Malachi|Mal|Matthew|Matt|Mt|Mark|Mk|Luke|Lk|John|Jn|Acts|Romans|Rom|1\s*Corinthians|2\s*Corinthians|1\s*Cor|2\s*Cor|Galatians|Gal|Ephesians|Eph|Philippians|Phil|Colossians|Col|1\s*Thessalonians|2\s*Thessalonians|1\s*Thess|2\s*Thess|1\s*Timothy|2\s*Timothy|1\s*Tim|2\s*Tim|Titus|Philemon|Phlm|Hebrews|Heb|James|Jas|1\s*Peter|2\s*Peter|1\s*Pet|2\s*Pet|1\s*John|2\s*John|3\s*John|Jude|Revelation|Rev)\s+\d+[\d:\-\u2013\u2014,\s;]*/gi;
+
+    const MONTH_HEADER_REGEX = /\b(January|Jan|February|Feb|March|Mar|April|Apr|May|June|Jun|July|Jul|August|Aug|September|Sept|Sep|October|Oct|November|Nov|December|Dec)\b/i;
+
+    function normalizeMonthToken(token) {
+      const t = token.toLowerCase().slice(0, 3);
+      const map = {
+        jan: 'Jan', feb: 'Feb', mar: 'Mar', apr: 'Apr', may: 'May', jun: 'Jun',
+        jul: 'Jul', aug: 'Aug', sep: 'Sep', oct: 'Oct', nov: 'Nov', dec: 'Dec'
+      };
+      return map[t] || null;
+    }
+
+    function parseRawPlanText(rawText) {
+      const rotateDecemberFirst = document.getElementById('rotateDecemberToggle')?.checked ?? true;
+      const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const extracted = [];
+      let currentMonthContext = null;
+
+      for (const line of lines) {
+        // Track standalone or inline month names (e.g., "DECEMBER" or "Dec 1 | 2 Thess 1-3")
+        const monthMatch = line.match(MONTH_HEADER_REGEX);
+        if (monthMatch) {
+          currentMonthContext = normalizeMonthToken(monthMatch[1]);
+        } else {
+          // Also detect numeric MM/DD dates like "12/1" or "12/01/2025"
+          const slashDate = line.match(/^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/);
+          if (slashDate) {
+            const mNum = parseInt(slashDate[1], 10);
+            const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            if (mNum >= 1 && mNum <= 12) currentMonthContext = monthNames[mNum - 1];
+          }
+        }
+
+        // Find all scripture references on this line
+        const matches = line.match(BIBLE_BOOKS_REGEX);
+        if (matches && matches.length > 0) {
+          const cleaned = matches
+            .map(m => m.replace(/[,;|\s]+$/, '').trim())
+            .join('; ');
+          if (cleaned.length >= 4) {
+            // Try to extract day number if paired with month (e.g., "Dec 1" -> "Dec 1")
+            let dateTag = '';
+            const explicitDateMatch = line.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+(\d{1,2})\b/i);
+            const numericDateMatch = line.match(/^(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?\b/);
+
+            if (explicitDateMatch) {
+              dateTag = `${normalizeMonthToken(explicitDateMatch[1])} ${parseInt(explicitDateMatch[2], 10)}`;
+            } else if (numericDateMatch) {
+              const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+              const mIdx = parseInt(numericDateMatch[1], 10) - 1;
+              if (monthNames[mIdx]) dateTag = `${monthNames[mIdx]} ${parseInt(numericDateMatch[2], 10)}`;
+            }
+
+            extracted.push({
+              month: currentMonthContext,
+              planDateLabel: dateTag,
+              passages: cleaned,
+              theme: 'Imported Reading Plan'
+            });
+          }
+        }
+      }
+
+      let ordered = extracted;
+
+      // Rotate December entries to the front so Dec 1-31 maps to Dec 2026 and Jan 1-Nov 30 maps to 2027
+      if (rotateDecemberFirst && extracted.length > 0) {
+        const decItems = extracted.filter(item => item.month === 'Dec');
+        const nonDecItems = extracted.filter(item => item.month !== 'Dec');
+
+        if (decItems.length > 0 && nonDecItems.length > 0) {
+          ordered = [...decItems, ...nonDecItems];
+        } else if (extracted.length === 365) {
+          // Fallback if no month headers existed at all in a 365-line list: last 31 days are Dec 1-31
+          ordered = [...extracted.slice(334), ...extracted.slice(0, 334)];
+        }
+      }
+
+      return ordered.map((item, idx) => ({
+        day: idx + 1,
+        planDateLabel: item.planDateLabel || `Day ${idx + 1}`,
+        passages: item.passages,
+        theme: item.theme
+      }));
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('importTextarea').value = e.target.result;
+        previewParsedPlan();
+      };
+      reader.readAsText(file);
+    }
+
+    function previewParsedPlan() {
+      const raw = document.getElementById('importTextarea').value;
+      const parsed = parseRawPlanText(raw);
+      const box = document.getElementById('parsePreviewBox');
+
+      if (parsed.length === 0) {
+        box.className = 'p-3 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-200 block';
+        document.getElementById('parseCountText').textContent = 'No Scripture references detected.';
+        document.getElementById('parseSampleText').textContent = 'Make sure each line contains book names & chapters (e.g., "Genesis 1-3").';
+        return null;
+      }
+
+      box.className = 'p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 block';
+      document.getElementById('parseCountText').textContent = `Detected ${parsed.length} reading days!`;
+      const day32Info = parsed[31] ? ` • Day 32 (Jan 1, 2027): ${parsed[31].passages}` : '';
+      document.getElementById('parseSampleText').textContent = `Day 1 (Dec 1, 2026): ${parsed[0].passages}${day32Info}`;
+      return parsed;
+    }
+
+    function applyImportedPlan() {
+      const parsed = previewParsedPlan();
+      if (!parsed || parsed.length === 0) return;
+
+      state.plan = parsed;
+      state.completedDays = [];
+      state.selectedMonth = 'all';
+      saveState();
+      renderAll();
+      closeModal('importModal');
+      showToast(`Imported ${parsed.length}-day reading plan!`, '📥');
+    }
+
+    function restoreDefaultPlan() {
+      state.plan = buildDefault365Plan();
+      state.completedDays = [];
+      state.selectedMonth = 'all';
+      saveState();
+      renderAll();
+      closeModal('importModal');
+      showToast('Restored default 365-day plan', '🔄');
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. INITIALIZE APP
+    // -----------------------------------------------------------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+    });
+  </script>
 </body>
 </html>
