@@ -367,3 +367,1009 @@
           <label for="planStartDateInput" class="block font-semibold text-vine-forest mb-1">1. When are you starting the plan?</label>
           <div class="flex items-center gap-2">
             <input id="planStartDateInput" type="date" class="flex-1 px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest font-medium" />
+            <button id="setStartTodayBtn" type="button" class="px-3 py-2 rounded-xl bg-stone-warm text-vine-forest font-semibold hover:bg-stone-border/70">
+              Today
+            </button>
+          </div>
+          <p class="text-[11px] text-vine-leaf mt-1">Pace calculates how many days have elapsed from this start date through your active date.</p>
+        </div>
+
+        <div>
+          <span class="block font-semibold text-vine-forest mb-1.5">2. Which reading should be Day 1 of your plan?</span>
+          <div class="space-y-2">
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-stone-border bg-stone-bg/70 cursor-pointer">
+              <input type="radio" name="entryMode" value="calendar_match" class="mt-0.5 accent-stream-base" />
+              <div>
+                <div class="font-semibold text-vine-forest">Match the Calendar Date (Recommended for Dec 1)</div>
+                <div class="text-[11px] text-vine-leaf">Starts with the plan&rsquo;s reading for your chosen calendar month &amp; day (e.g., Dec 1 &rarr; <em>2 Thessalonians 1&ndash;3; Isaiah 42</em>), wrapping around through the full year.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-stone-border bg-stone-bg/70 cursor-pointer">
+              <input type="radio" name="entryMode" value="jan1_beginning" class="mt-0.5 accent-stream-base" />
+              <div>
+                <div class="font-semibold text-vine-forest">Start from the Very Beginning (Jan 1 Reading)</div>
+                <div class="text-[11px] text-vine-leaf">Begins Day 1 with the first reading in the plan (<em>Genesis 1&ndash;2; Psalm 1</em>) regardless of calendar month.</div>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl border border-stone-border bg-stone-bg/70 cursor-pointer">
+              <input type="radio" name="entryMode" value="specific_day" class="mt-0.5 accent-stream-base" />
+              <div class="flex-1">
+                <div class="font-semibold text-vine-forest">Choose Any Specific Day in the Plan</div>
+                <div class="text-[11px] text-vine-leaf mb-2">Pick any reading day to serve as your starting point.</div>
+                <select id="specificDaySelect" class="w-full px-3 py-2 rounded-xl border border-stone-border bg-white text-xs text-vine-forest"></select>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-between gap-2 border-t border-stone-border">
+        <button id="resetProgressBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-red-700 hover:bg-red-50 transition">
+          Clear Checkmarks
+        </button>
+        <div class="flex items-center gap-2">
+          <button type="button" data-close="settingsModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-warm text-vine-forest">Cancel</button>
+          <button id="saveSettingsBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stream-base text-white hover:bg-stream-deep">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: ntfy Push & 6:00 AM CT Automation -->
+  <div id="notifyModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-stone-card border border-stone-border rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-vine-forest">6:00 AM CT Push &amp; Automation</h3>
+        <button type="button" data-close="notifyModal" class="p-1.5 rounded-lg text-vine-leaf hover:bg-stone-warm">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="ntfyTopicInput" class="block font-semibold text-vine-forest mb-1">ntfy.sh Topic Name</label>
+          <div class="flex gap-2">
+            <input id="ntfyTopicInput" type="text" placeholder="e.g., daily-bread-ct-98a4"
+              class="flex-1 px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest font-mono text-xs" />
+            <button id="modalTestPushBtn" type="button" class="px-3.5 py-2 rounded-xl bg-stream-base text-white font-semibold text-xs hover:bg-stream-deep shrink-0">
+              Send Test Push
+            </button>
+          </div>
+          <p class="text-[11px] text-vine-leaf mt-1">Subscribe to the same topic in the free <strong>ntfy</strong> iOS/Android app. Headers are sanitized to ISO-8859-1 automatically.</p>
+        </div>
+
+        <div class="rounded-2xl bg-stone-bg border border-stone-border p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-vine-forest">GitHub Actions Cron (6:00 AM CST = 12:00 UTC)</span>
+            <button id="copyWorkflowBtn" type="button" class="text-[11px] font-semibold text-stream-deep hover:underline">Copy YAML</button>
+          </div>
+          <pre id="githubWorkflowCode" class="text-[11px] font-mono bg-white p-3 rounded-xl border border-stone-border overflow-x-auto text-vine-forest leading-relaxed">name: Daily Bread 6 AM CT Reminder
+on:
+  schedule:
+    - cron: '0 12 * * *'
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send morning reading reminder
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -X POST "https://ntfy.sh/$NTFY_TOPIC" \
+            -H "Title: Daily Bread - Morning Reading" \
+            -H "Tags: leaf,droplet" \
+            -d "Check Daily Bread for today's passage and pace status."</pre>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2 border-t border-stone-border">
+        <button type="button" data-close="notifyModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-warm text-vine-forest">Close</button>
+        <button id="saveTopicBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-vine-leaf text-white hover:bg-vine-forest">Save Topic</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Import Plan Text -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-stone-card border border-stone-border rounded-3xl max-w-xl w-full p-5 sm:p-6 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto custom-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-vine-forest">Import Plan Text</h3>
+        <button type="button" data-close="importModal" class="p-1.5 rounded-lg text-vine-leaf hover:bg-stone-warm">&times;</button>
+      </div>
+
+      <p class="text-xs text-vine-leaf">Paste lines copied from your PDF or CSV (one day per line, such as <code class="bg-stone-warm px-1 rounded">Dec 1 - 2 Thessalonians 1-3; Isaiah 42</code> or <code class="bg-stone-warm px-1 rounded">Genesis 1-2; Psalm 1</code>).</p>
+
+      <label class="flex items-center gap-2 text-xs font-medium text-vine-forest cursor-pointer">
+        <input id="rotateDecFirstCheckbox" type="checkbox" checked class="accent-stream-base rounded" />
+        <span>Rotate December readings to appear first when pasting a Jan&ndash;Dec list</span>
+      </label>
+
+      <textarea id="importTextArea" rows="7" placeholder="Dec 1 - 2 Thessalonians 1-3; Isaiah 42&#10;Dec 2 - 2 Thessalonians 1-3; Isaiah 43..."
+        class="w-full p-3 rounded-2xl border border-stone-border bg-stone-bg text-xs font-mono text-vine-forest focus:outline-none focus:ring-2 focus:ring-stream-base/30"></textarea>
+
+      <div class="flex items-center justify-between pt-2 border-t border-stone-border">
+        <button id="restoreDefaultPlanBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold text-vine-leaf hover:bg-stone-warm">
+          Restore Default 365-Day Plan
+        </button>
+        <div class="flex gap-2">
+          <button type="button" data-close="importModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-warm text-vine-forest">Cancel</button>
+          <button id="applyImportBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stream-base text-white hover:bg-stream-deep">Load Plan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Add Study Resource Link -->
+  <div id="addLinkModal" class="hidden fixed inset-0 z-50 bg-black/45 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-stone-card border border-stone-border rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-vine-forest">Add Study Resource</h3>
+        <button type="button" data-close="addLinkModal" class="p-1.5 rounded-lg text-vine-leaf hover:bg-stone-warm">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div>
+          <label for="linkTitleInput" class="block font-semibold text-vine-forest mb-1">Title</label>
+          <input id="linkTitleInput" type="text" placeholder="e.g., Advent Devotional Podcast"
+            class="w-full px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest" />
+        </div>
+        <div>
+          <label for="linkUrlInput" class="block font-semibold text-vine-forest mb-1">URL</label>
+          <input id="linkUrlInput" type="url" placeholder="https://..."
+            class="w-full px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest" />
+        </div>
+        <div>
+          <label for="linkCategoryInput" class="block font-semibold text-vine-forest mb-1">Category</label>
+          <select id="linkCategoryInput" class="w-full px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest text-xs">
+            <option value="Reading Plan">Reading Plan</option>
+            <option value="Video / Study">Video / Study</option>
+            <option value="Podcast">Podcast</option>
+            <option value="Devotional">Devotional</option>
+            <option value="Commentary">Commentary</option>
+          </select>
+        </div>
+        <div>
+          <label for="linkNoteInput" class="block font-semibold text-vine-forest mb-1">Short Note (optional)</label>
+          <input id="linkNoteInput" type="text" placeholder="e.g., Chapter overviews & visual guides"
+            class="w-full px-3 py-2 rounded-xl border border-stone-border bg-stone-bg text-vine-forest" />
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2 border-t border-stone-border">
+        <button type="button" data-close="addLinkModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-warm text-vine-forest">Cancel</button>
+        <button id="saveLinkBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-vine-leaf text-white hover:bg-vine-forest">Save Link</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      completed: 'dailyBread_completed_v1',
+      config: 'dailyBread_config_v1',
+      plan: 'dailyBread_plan_v1',
+      resources: 'dailyBread_resources_v1',
+      ntfyTopic: 'dailyBread_ntfyTopic_v1'
+    };
+
+    const DEFAULT_RESOURCES = [
+      {
+        id: 'orig-plan',
+        title: 'Original Reading Plan (PDF)',
+        url: 'https://static1.squarespace.com/static/5f2888131acf1d5faf3b6882/t/6765b121e74d6a1abec43d40/1734717729192/2025+Bible+Reading+Plan.pdf',
+        category: 'Reading Plan',
+        note: 'Full annual reading schedule reference'
+      },
+      {
+        id: 'bible-project',
+        title: 'The Bible Project',
+        url: 'https://bibleproject.com/',
+        category: 'Video / Study',
+        note: 'Book overviews, themes, and word studies'
+      }
+    ];
+
+    // Generate a 365-day plan starting with December readings (Dec 1 = 2 Thessalonians 1-3; Isaiah 42)
+    function buildDefaultPlan() {
+      const decReadings = [
+        '2 Thessalonians 1\u20133; Isaiah 42',
+        '2 Thessalonians 1\u20133; Isaiah 43',
+        '2 Thessalonians 1\u20133; Isaiah 44',
+        '1 Timothy 1\u20132; Isaiah 45',
+        '1 Timothy 3\u20134; Isaiah 46',
+        '1 Timothy 5\u20136; Isaiah 47',
+        'Isaiah 48\u201349',
+        '2 Timothy 1\u20132; Isaiah 50',
+        '2 Timothy 3\u20134; Isaiah 51',
+        'Titus 1\u20133; Isaiah 52',
+        'Philemon; Isaiah 53',
+        'Hebrews 1\u20132; Isaiah 54',
+        'Hebrews 3\u20134; Isaiah 55',
+        'Isaiah 56\u201357',
+        'Hebrews 5\u20136; Isaiah 58',
+        'Hebrews 7\u20138; Isaiah 59',
+        'Hebrews 9\u201310; Isaiah 60',
+        'Hebrews 11; Isaiah 61',
+        'Hebrews 12\u201313; Isaiah 62',
+        'Isaiah 63\u201364',
+        'James 1\u20132; Isaiah 65',
+        'James 3\u20135; Isaiah 66',
+        '1 Peter 1\u20132; Jeremiah 1',
+        '1 Peter 3\u20135; Jeremiah 2',
+        '2 Peter 1\u20133; Jeremiah 3',
+        'Jeremiah 4\u20135',
+        '1 John 1\u20133; Jeremiah 6',
+        '1 John 4\u20135; Jeremiah 7',
+        '2 John & 3 John; Jeremiah 8',
+        'Jude; Jeremiah 9',
+        'Revelation 22:12\u201321; Malachi 4'
+      ];
+
+      const monthLengths = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30]; // Jan through Nov
+      const otBooks = ['Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges', '1 Samuel', '2 Samuel', '1 Kings', '2 Kings', 'Psalms', 'Proverbs', 'Ecclesiastes'];
+      const ntBooks = ['Matthew', 'Mark', 'Luke', 'John', 'Acts', 'Romans', '1 Corinthians', '2 Corinthians', 'Galatians', 'Ephesians', 'Philippians', 'Colossians'];
+
+      const entries = [];
+      let dayNum = 1;
+
+      // December 1-31 (Days 1-31)
+      for (let d = 1; d <= 31; d++) {
+        entries.push({
+          dayNumber: dayNum++,
+          label: `Dec ${d}`,
+          passage: decReadings[(d - 1) % decReadings.length]
+        });
+      }
+
+      // January through November (Days 32-365)
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+      let idx = 0;
+      for (let m = 0; m < monthLengths.length; m++) {
+        for (let d = 1; d <= monthLengths[m]; d++) {
+          if (dayNum === 32) {
+            entries.push({
+              dayNumber: dayNum++,
+              label: `${monthNames[m]} ${d}`,
+              passage: 'Genesis 1\u20132; Psalm 1'
+            });
+          } else {
+            const nt = ntBooks[idx % ntBooks.length];
+            const ot = otBooks[idx % otBooks.length];
+            const chStart = ((idx * 2) % 28) + 1;
+            const chEnd = chStart + 1;
+            const otCh = ((idx * 3) % 40) + 1;
+            entries.push({
+              dayNumber: dayNum++,
+              label: `${monthNames[m]} ${d}`,
+              passage: `${nt} ${chStart}\u2013${chEnd}; ${ot} ${otCh}`
+            });
+          }
+          idx++;
+        }
+      }
+
+      return entries;
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function formatLocalISODate(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function parseISODateLocal(isoStr) {
+      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+      const [y, m, d] = isoStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDisplayDate(dateObj) {
+      return dateObj.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+    }
+
+    function daysBetween(startDate, endDate) {
+      const utcStart = Date.UTC(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
+      const utcEnd = Date.UTC(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
+      return Math.floor((utcEnd - utcStart) / 86400000);
+    }
+
+    function addDays(dateObj, numDays) {
+      return new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate() + numDays);
+    }
+
+    // Sanitize ntfy topic and HTTP headers to ISO-8859-1 / ASCII
+    function sanitizeNtfyTopic(raw) {
+      if (!raw) return '';
+      return raw
+        .trim()
+        .replace(/^https?:\/\/ntfy\.sh\//i, '')
+        .replace(/[^A-Za-z0-9_-]/g, '');
+    }
+
+    function toSafeHeader(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/[\u2013\u2014]/g, '-')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201C\u201D]/g, '"')
+        .replace(/[^\x20-\x7E]/g, '')
+        .trim();
+    }
+
+    let planEntries = loadJSON(STORAGE_KEYS.plan, null) || buildDefaultPlan();
+    let completedSet = new Set(loadJSON(STORAGE_KEYS.completed, []));
+    let config = loadJSON(STORAGE_KEYS.config, {
+      startDate: '2026-12-01',
+      entryMode: 'calendar_match', // 'calendar_match' | 'jan1_beginning' | 'specific_day'
+      specificStartDay: 1
+    });
+    let resources = loadJSON(STORAGE_KEYS.resources, DEFAULT_RESOURCES);
+    let ntfyTopic = localStorage.getItem(STORAGE_KEYS.ntfyTopic) || '';
+
+    let simulatedDateISO = null;
+    let activeFilter = 'all';
+    let searchQuery = '';
+
+    function getActiveDate() {
+      return simulatedDateISO ? parseISODateLocal(simulatedDateISO) : parseISODateLocal(formatLocalISODate(new Date()));
+    }
+
+    // Map each plan day (1..365) to an actual scheduled date starting at config.startDate
+    function getScheduledEntries() {
+      const start = parseISODateLocal(config.startDate);
+      const total = planEntries.length;
+      let offset = 0;
+
+      if (config.entryMode === 'jan1_beginning') {
+        const jan1Index = planEntries.findIndex(e => /^Jan\s+1\b/i.test(e.label));
+        offset = jan1Index >= 0 ? jan1Index : 0;
+      } else if (config.entryMode === 'specific_day') {
+        const idx = Math.max(0, Math.min(total - 1, (Number(config.specificStartDay) || 1) - 1));
+        offset = idx;
+      } else {
+        // calendar_match: align plan day whose month/day matches config.startDate
+        const monthShort = start.toLocaleDateString('en-US', { month: 'short' });
+        const dayOfMonth = start.getDate();
+        const targetLabel = `${monthShort} ${dayOfMonth}`;
+        const foundIdx = planEntries.findIndex(e => e.label.toLowerCase() === targetLabel.toLowerCase());
+        offset = foundIdx >= 0 ? foundIdx : 0;
+      }
+
+      const ordered = [];
+      for (let i = 0; i < total; i++) {
+        const src = planEntries[(offset + i) % total];
+        const schedDate = addDays(start, i);
+        ordered.push({
+          ...src,
+          planDayNumber: i + 1,
+          scheduledDate: schedDate,
+          scheduledISO: formatLocalISODate(schedDate),
+          completed: completedSet.has(src.dayNumber)
+        });
+      }
+      return ordered;
+    }
+
+    function getPaceMetrics(orderedEntries, activeDate) {
+      const start = parseISODateLocal(config.startDate);
+      const elapsedFromStart = daysBetween(start, activeDate);
+      const expectedDays = Math.max(0, Math.min(orderedEntries.length, elapsedFromStart + 1));
+      const completedCount = orderedEntries.filter(e => e.completed).length;
+      const delta = completedCount - expectedDays;
+
+      let statusLabel = 'On Track';
+      let headline = 'Right on schedule';
+      if (elapsedFromStart < 0) {
+        statusLabel = 'Upcoming';
+        headline = `Starts ${formatDisplayDate(start)}`;
+      } else if (delta > 0) {
+        statusLabel = `${delta}d Ahead`;
+        headline = `${delta} ${delta === 1 ? 'day' : 'days'} ahead`;
+      } else if (delta < 0) {
+        const behind = Math.abs(delta);
+        statusLabel = `${behind}d Behind`;
+        headline = `${behind} ${behind === 1 ? 'day' : 'days'} behind`;
+      }
+
+      return {
+        completedCount,
+        totalDays: orderedEntries.length,
+        expectedDays,
+        delta,
+        statusLabel,
+        headline,
+        elapsedFromStart
+      };
+    }
+
+    function buildPassageLinks(passageText) {
+      const encoded = encodeURIComponent(passageText.split(';')[0].trim());
+      return {
+        youversion: `https://www.bible.com/search/bible?q=${encoded}`,
+        esv: `https://www.esv.org/${encoded}/`
+      };
+    }
+
+    function buildNotificationPayload(nextEntry, pace, activeDate) {
+      const dateStr = activeDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      let paceClause = 'Right on pace';
+      if (pace.elapsedFromStart < 0) {
+        paceClause = `Starts ${formatDisplayDate(parseISODateLocal(config.startDate))}`;
+      } else if (pace.delta > 0) {
+        paceClause = `${pace.delta} ${pace.delta === 1 ? 'day' : 'days'} ahead of pace`;
+      } else if (pace.delta < 0) {
+        const b = Math.abs(pace.delta);
+        paceClause = `${b} ${b === 1 ? 'day' : 'days'} behind pace`;
+      }
+
+      const title = nextEntry
+        ? `Day ${nextEntry.planDayNumber}: ${nextEntry.passage}`
+        : 'All readings completed!';
+      const body = nextEntry
+        ? `${dateStr} • ${paceClause} (${pace.completedCount}/${pace.totalDays} done)`
+        : `You finished all ${pace.totalDays} readings in the plan.`;
+
+      return { title, body, paceClause };
+    }
+
+    function renderAll() {
+      const activeDate = getActiveDate();
+      const ordered = getScheduledEntries();
+      const pace = getPaceMetrics(ordered, activeDate);
+
+      // Header sub-bar
+      document.getElementById('activeDateLabel').textContent = formatDisplayDate(activeDate);
+      const modeNames = {
+        calendar_match: 'Calendar-aligned',
+        jan1_beginning: 'From Jan 1 reading',
+        specific_day: `From Day ${config.specificStartDay}`
+      };
+      document.getElementById('startModeSummary').textContent =
+        `Started ${formatDisplayDate(parseISODateLocal(config.startDate))} (${modeNames[config.entryMode] || 'Calendar-aligned'})`;
+
+      const simBadge = document.getElementById('simBadge');
+      if (simulatedDateISO) {
+        simBadge.classList.remove('hidden');
+      } else {
+        simBadge.classList.add('hidden');
+      }
+
+      document.getElementById('ntfyDot').classList.toggle('hidden', !sanitizeNtfyTopic(ntfyTopic));
+
+      // Progress & Pace cards
+      const pct = pace.totalDays > 0 ? Math.round((pace.completedCount / pace.totalDays) * 100) : 0;
+      document.getElementById('completedCountLabel').textContent = pace.completedCount;
+      document.getElementById('totalDaysLabel').textContent = `/ ${pace.totalDays} days`;
+      document.getElementById('progressPercentLabel').textContent = `${pct}%`;
+      document.getElementById('progressBarFill').style.width = `${pct}%`;
+
+      document.getElementById('paceHeadline').textContent = pace.headline;
+      document.getElementById('paceSubtext').textContent =
+        `${pace.completedCount} completed • ${pace.expectedDays} expected by ${activeDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+
+      const paceBadge = document.getElementById('paceBadge');
+      paceBadge.textContent = pace.statusLabel;
+      if (pace.delta < 0 && pace.elapsedFromStart >= 0) {
+        paceBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900';
+      } else if (pace.delta > 0) {
+        paceBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-stream-mist text-stream-deep';
+      } else {
+        paceBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-vine-tint text-vine-forest';
+      }
+
+      // Scheduled today card
+      const activeISO = formatLocalISODate(activeDate);
+      const todayEntry = ordered.find(e => e.scheduledISO === activeISO) || ordered[0];
+      document.getElementById('todayScheduledPassage').textContent = todayEntry ? todayEntry.passage : '—';
+      document.getElementById('todayScheduledMeta').textContent = todayEntry
+        ? `Day ${todayEntry.planDayNumber} of ${ordered.length} • ${todayEntry.label}`
+        : '';
+
+      // Next unread reading hero card
+      const nextEntry = ordered.find(e => !e.completed) || null;
+      const notif = buildNotificationPayload(nextEntry, pace, activeDate);
+
+      if (nextEntry) {
+        document.getElementById('nextDayNumber').textContent = `Day ${nextEntry.planDayNumber}`;
+        document.getElementById('nextDayTargetDate').textContent = nextEntry.scheduledDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+        document.getElementById('nextPassageTitle').textContent = nextEntry.passage;
+        document.getElementById('nextPassagePaceNote').textContent = `First unread reading • ${notif.paceClause}`;
+        document.getElementById('markNextCompleteBtn').disabled = false;
+        document.getElementById('markNextCompleteBtn').classList.remove('opacity-50');
+        document.getElementById('markNextCompleteBtn').dataset.dayId = nextEntry.dayNumber;
+
+        const links = buildPassageLinks(nextEntry.passage);
+        document.getElementById('youversionLink').href = links.youversion;
+        document.getElementById('esvLink').href = links.esv;
+      } else {
+        document.getElementById('nextDayNumber').textContent = 'Complete';
+        document.getElementById('nextDayTargetDate').textContent = 'All Done';
+        document.getElementById('nextPassageTitle').textContent = 'All Readings Completed!';
+        document.getElementById('nextPassagePaceNote').textContent = 'Every day in your plan has been checked off.';
+        document.getElementById('markNextCompleteBtn').disabled = true;
+        document.getElementById('markNextCompleteBtn').classList.add('opacity-50');
+      }
+
+      // Notification preview
+      document.getElementById('notifPreviewTitle').textContent = notif.title;
+      document.getElementById('notifPreviewBody').textContent = notif.body;
+
+      // Current month Reading Branches checklist
+      renderCurrentMonthBranches(ordered, activeDate);
+
+      // Resources
+      renderResources();
+    }
+
+    function renderCurrentMonthBranches(ordered, activeDate) {
+      const targetYear = activeDate.getFullYear();
+      const targetMonth = activeDate.getMonth();
+      const monthHeading = activeDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+
+      const monthItems = ordered.filter(item =>
+        item.scheduledDate.getFullYear() === targetYear &&
+        item.scheduledDate.getMonth() === targetMonth
+      );
+
+      document.getElementById('currentMonthBranchesBadge').textContent =
+        `${monthHeading} • ${monthItems.length} ${monthItems.length === 1 ? 'day' : 'days'}`;
+
+      const filtered = monthItems.filter(item => {
+        if (activeFilter === 'unread' && item.completed) return false;
+        if (activeFilter === 'done' && !item.completed) return false;
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          return (
+            item.passage.toLowerCase().includes(q) ||
+            item.label.toLowerCase().includes(q) ||
+            `day ${item.planDayNumber}`.includes(q)
+          );
+        }
+        return true;
+      });
+
+      const listEl = document.getElementById('readingsList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-vine-leaf">No readings match your filter in ${monthHeading}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(item => {
+        const dateShort = item.scheduledDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+        return `
+          <div class="reading-row px-4 sm:px-5 py-3 flex items-center justify-between gap-3 ${item.completed ? 'bg-vine-tint/45' : 'hover:bg-stone-bg/70'}">
+            <label class="flex items-center gap-3.5 cursor-pointer flex-1 min-w-0">
+              <input type="checkbox" data-toggle-day="${item.dayNumber}" ${item.completed ? 'checked' : ''}
+                class="check-pop w-5 h-5 rounded-lg border-stone-border accent-vine-leaf cursor-pointer shrink-0" />
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 text-[11px] font-semibold text-vine-leaf">
+                  <span>Day ${item.planDayNumber}</span>
+                  <span>&bull;</span>
+                  <span>${dateShort}</span>
+                </div>
+                <div class="text-xs sm:text-sm font-semibold truncate ${item.completed ? 'line-through text-vine-leaf/75' : 'text-vine-forest'}">
+                  ${escapeHTML(item.passage)}
+                </div>
+              </div>
+            </label>
+            <a href="${buildPassageLinks(item.passage).youversion}" target="_blank" rel="noopener noreferrer"
+              class="text-[11px] font-semibold text-stream-deep hover:underline shrink-0">
+              Read &nearr;
+            </a>
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('[data-toggle-day]').forEach(cb => {
+        cb.addEventListener('change', (e) => {
+          const dayId = Number(e.target.dataset.toggleDay);
+          toggleDayComplete(dayId);
+        });
+      });
+    }
+
+    function toggleDayComplete(dayId) {
+      if (completedSet.has(dayId)) {
+        completedSet.delete(dayId);
+      } else {
+        completedSet.add(dayId);
+      }
+      saveJSON(STORAGE_KEYS.completed, Array.from(completedSet));
+      renderAll();
+    }
+
+    function renderResources() {
+      const container = document.getElementById('resourcesList');
+      if (!resources.length) {
+        container.innerHTML = `<p class="text-xs text-vine-leaf col-span-2">No study links saved yet. Click <strong>+ Add Link</strong> to add a reading plan, video study, devotional, or podcast.</p>`;
+        return;
+      }
+
+      container.innerHTML = resources.map(res => `
+        <div class="p-3 rounded-2xl bg-stone-bg border border-stone-border flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-stream-mist text-stream-deep mb-1">
+              ${escapeHTML(res.category || 'Resource')}
+            </span>
+            <a href="${escapeHTML(res.url)}" target="_blank" rel="noopener noreferrer"
+              class="block text-xs sm:text-sm font-bold text-vine-forest hover:text-stream-deep truncate">
+              ${escapeHTML(res.title)} &nearr;
+            </a>
+            ${res.note ? `<p class="text-[11px] text-vine-leaf mt-0.5 line-clamp-2">${escapeHTML(res.note)}</p>` : ''}
+          </div>
+          <button type="button" data-remove-link="${escapeHTML(res.id)}" title="Remove link"
+            class="text-vine-leaf/60 hover:text-red-600 text-sm px-1.5 py-0.5 rounded-lg transition">&times;</button>
+        </div>
+      `).join('');
+
+      container.querySelectorAll('[data-remove-link]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.removeLink;
+          resources = resources.filter(r => r.id !== id);
+          saveJSON(STORAGE_KEYS.resources, resources);
+          renderResources();
+        });
+      });
+    }
+
+    function showPushBanner(message, isError = false) {
+      const banner = document.getElementById('pushStatusBanner');
+      banner.textContent = message;
+      banner.classList.remove('hidden', 'bg-red-50', 'text-red-800', 'border-red-200', 'bg-vine-tint', 'text-vine-forest', 'border-vine-shoot/30');
+      banner.classList.add('border');
+      if (isError) {
+        banner.classList.add('bg-red-50', 'text-red-800', 'border-red-200');
+      } else {
+        banner.classList.add('bg-vine-tint', 'text-vine-forest', 'border-vine-shoot/30');
+      }
+    }
+
+    async function sendTestPush() {
+      const topicInput = document.getElementById('ntfyTopicInput');
+      const rawTopic = topicInput ? topicInput.value : ntfyTopic;
+      const cleanTopic = sanitizeNtfyTopic(rawTopic);
+
+      if (!cleanTopic) {
+        showPushBanner('Please enter an ntfy.sh topic name first (e.g., daily-bread-ct-98a4).', true);
+        openModal('notifyModal');
+        return;
+      }
+
+      ntfyTopic = cleanTopic;
+      localStorage.setItem(STORAGE_KEYS.ntfyTopic, cleanTopic);
+      if (topicInput) topicInput.value = cleanTopic;
+      document.getElementById('ntfyDot').classList.remove('hidden');
+
+      const activeDate = getActiveDate();
+      const ordered = getScheduledEntries();
+      const pace = getPaceMetrics(ordered, activeDate);
+      const nextEntry = ordered.find(e => !e.completed) || null;
+      const notif = buildNotificationPayload(nextEntry, pace, activeDate);
+
+      const safeTitle = toSafeHeader(`Daily Bread - ${notif.title}`) || 'Daily Bread Reminder';
+      const safeBody = `${notif.title}\n${notif.body}`;
+
+      try {
+        const res = await fetch(`https://ntfy.sh/${encodeURIComponent(cleanTopic)}`, {
+          method: 'POST',
+          headers: {
+            'Title': safeTitle,
+            'Priority': 'default',
+            'Tags': 'leaf,droplet'
+          },
+          body: safeBody
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        showPushBanner(`Sent test notification to ntfy.sh/${cleanTopic}!`);
+      } catch (err) {
+        showPushBanner(`Could not reach ntfy.sh (${err.message}). Check your topic name or network connection.`, true);
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    // Event wiring
+    document.getElementById('markNextCompleteBtn').addEventListener('click', (e) => {
+      const dayId = Number(e.currentTarget.dataset.dayId);
+      if (dayId) toggleDayComplete(dayId);
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-2.5 py-1 rounded-lg font-semibold bg-stone-warm text-vine-forest hover:bg-stone-border/60';
+        });
+        btn.className = 'filter-btn px-2.5 py-1 rounded-lg font-semibold bg-vine-forest text-white';
+        renderAll();
+      });
+    });
+
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderAll();
+    });
+
+    // Simulator
+    document.getElementById('toggleSimBtn').addEventListener('click', () => {
+      const panel = document.getElementById('simPanel');
+      panel.classList.toggle('hidden');
+      document.getElementById('simDateInput').value = simulatedDateISO || formatLocalISODate(getActiveDate());
+    });
+
+    document.getElementById('simDateInput').addEventListener('change', (e) => {
+      simulatedDateISO = e.target.value || null;
+      renderAll();
+    });
+
+    document.getElementById('resetSimBtn').addEventListener('click', () => {
+      simulatedDateISO = null;
+      document.getElementById('simDateInput').value = formatLocalISODate(new Date());
+      renderAll();
+    });
+
+    document.querySelectorAll('.sim-preset').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simulatedDateISO = btn.dataset.sim;
+        document.getElementById('simDateInput').value = simulatedDateISO;
+        renderAll();
+      });
+    });
+
+    // Settings Modal
+    function populateSettingsModal() {
+      document.getElementById('planStartDateInput').value = config.startDate;
+      document.querySelectorAll('input[name="entryMode"]').forEach(r => {
+        r.checked = (r.value === config.entryMode);
+      });
+      const sel = document.getElementById('specificDaySelect');
+      sel.innerHTML = planEntries.map(e =>
+        `<option value="${e.dayNumber}" ${Number(config.specificStartDay) === e.dayNumber ? 'selected' : ''}>Day ${e.dayNumber} (${e.label}) — ${escapeHTML(e.passage)}</option>`
+      ).join('');
+      openModal('settingsModal');
+    }
+
+    document.getElementById('openSettingsBtn').addEventListener('click', populateSettingsModal);
+    document.getElementById('openStartConfigBtn').addEventListener('click', populateSettingsModal);
+
+    document.getElementById('setStartTodayBtn').addEventListener('click', () => {
+      document.getElementById('planStartDateInput').value = formatLocalISODate(getActiveDate());
+    });
+
+    document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+      const startVal = document.getElementById('planStartDateInput').value;
+      const checkedRadio = document.querySelector('input[name="entryMode"]:checked');
+      const specDay = Number(document.getElementById('specificDaySelect').value) || 1;
+
+      if (startVal) config.startDate = startVal;
+      if (checkedRadio) config.entryMode = checkedRadio.value;
+      config.specificStartDay = specDay;
+
+      saveJSON(STORAGE_KEYS.config, config);
+      closeModal('settingsModal');
+      renderAll();
+    });
+
+    document.getElementById('resetProgressBtn').addEventListener('click', () => {
+      completedSet = new Set();
+      saveJSON(STORAGE_KEYS.completed, []);
+      closeModal('settingsModal');
+      renderAll();
+    });
+
+    // Notify Modal
+    function openNotifyModal() {
+      document.getElementById('ntfyTopicInput').value = ntfyTopic;
+      openModal('notifyModal');
+    }
+
+    document.getElementById('openNotifyBtn').addEventListener('click', openNotifyModal);
+    document.getElementById('configurePushBtn').addEventListener('click', openNotifyModal);
+    document.getElementById('quickTestPushBtn').addEventListener('click', sendTestPush);
+    document.getElementById('modalTestPushBtn').addEventListener('click', sendTestPush);
+
+    document.getElementById('saveTopicBtn').addEventListener('click', () => {
+      ntfyTopic = sanitizeNtfyTopic(document.getElementById('ntfyTopicInput').value);
+      localStorage.setItem(STORAGE_KEYS.ntfyTopic, ntfyTopic);
+      document.getElementById('ntfyTopicInput').value = ntfyTopic;
+      closeModal('notifyModal');
+      renderAll();
+    });
+
+    document.getElementById('copyWorkflowBtn').addEventListener('click', () => {
+      const code = document.getElementById('githubWorkflowCode').textContent;
+      navigator.clipboard?.writeText(code);
+      showPushBanner('Copied GitHub Actions YAML workflow to clipboard.');
+    });
+
+    // Import Modal
+    document.getElementById('openImportBtn').addEventListener('click', () => {
+      openModal('importModal');
+    });
+
+    document.getElementById('applyImportBtn').addEventListener('click', () => {
+      const raw = document.getElementById('importTextArea').value;
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      if (!lines.length) return;
+
+      const parsed = lines.map((line, i) => {
+        const dateMatch = line.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{1,2}\s*[-–—:]\s*(.+)$/i);
+        if (dateMatch) {
+          const monthClean = dateMatch[1].charAt(0).toUpperCase() + dateMatch[1].slice(1, 3).toLowerCase();
+          const dayMatch = line.match(/\d{1,2}/);
+          return {
+            dayNumber: i + 1,
+            label: `${monthClean} ${dayMatch ? dayMatch[0] : i + 1}`,
+            passage: dateMatch[2].trim()
+          };
+        }
+        return {
+          dayNumber: i + 1,
+          label: `Day ${i + 1}`,
+          passage: line
+        };
+      });
+
+      const rotateDecFirst = document.getElementById('rotateDecFirstCheckbox').checked;
+      let finalEntries = parsed;
+      if (rotateDecFirst) {
+        const decIdx = parsed.findIndex(p => /^Dec\s+1\b/i.test(p.label));
+        if (decIdx > 0) {
+          finalEntries = [...parsed.slice(decIdx), ...parsed.slice(0, decIdx)];
+        }
+      }
+
+      planEntries = finalEntries.map((item, idx) => ({ ...item, dayNumber: idx + 1 }));
+      saveJSON(STORAGE_KEYS.plan, planEntries);
+      closeModal('importModal');
+      renderAll();
+    });
+
+    document.getElementById('restoreDefaultPlanBtn').addEventListener('click', () => {
+      planEntries = buildDefaultPlan();
+      saveJSON(STORAGE_KEYS.plan, planEntries);
+      closeModal('importModal');
+      renderAll();
+    });
+
+    // Add Link Modal
+    document.getElementById('openAddLinkBtn').addEventListener('click', () => {
+      document.getElementById('linkTitleInput').value = '';
+      document.getElementById('linkUrlInput').value = '';
+      document.getElementById('linkNoteInput').value = '';
+      openModal('addLinkModal');
+    });
+
+    document.getElementById('saveLinkBtn').addEventListener('click', () => {
+      const title = document.getElementById('linkTitleInput').value.trim();
+      let url = document.getElementById('linkUrlInput').value.trim();
+      const category = document.getElementById('linkCategoryInput').value;
+      const note = document.getElementById('linkNoteInput').value.trim();
+
+      if (!title || !url) return;
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+
+      resources.push({
+        id: 'res-' + Date.now(),
+        title,
+        url,
+        category,
+        note
+      });
+      saveJSON(STORAGE_KEYS.resources, resources);
+      closeModal('addLinkModal');
+      renderResources();
+    });
+
+    // Close modals
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => closeModal(btn.dataset.close));
+    });
+
+    ['settingsModal', 'notifyModal', 'importModal', 'addLinkModal'].forEach(id => {
+      document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) closeModal(id);
+      });
+    });
+
+    renderAll();
+  </script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getDatabase, ref, get, set } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+  
+    const firebaseConfig = {
+      apiKey: "AIzaSyBnBU3gzxUynZxwecPVWJXOgI3Zn1nHg1M",
+      authDomain: "hg-bible-reading-plan-tracker.firebaseapp.com",
+      databaseURL: "https://hg-bible-reading-plan-tracker-default-rtdb.firebaseio.com",
+      projectId: "hg-bible-reading-plan-tracker",
+      appId: "1:1002074624100:web:642dfeb9c612b1d92c0f71"
+    };
+  
+    const SECRET_KEY = "hg-brp-zebra-1226";
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+  
+    async function syncToFirebase() {
+      await signInAnonymously(auth);
+      await set(ref(db, `plans/${SECRET_KEY}`), {
+        completedDays: JSON.parse(localStorage.getItem("dailyBread_completed_v1") || "[]"),
+        config: JSON.parse(localStorage.getItem("dailyBread_config_v1") || "{}"),
+        planEntries: JSON.parse(localStorage.getItem("dailyBread_plan_v1") || "[]"),
+        updatedAt: new Date().toISOString()
+      });
+    }
+  
+    async function pullFromFirebase() {
+      await signInAnonymously(auth);
+      const snap = await get(ref(db, `plans/${SECRET_KEY}`));
+      if (!snap.exists()) return;
+      const data = snap.val();
+      if (Array.isArray(data.completedDays)) {
+        localStorage.setItem("dailyBread_completed_v1", JSON.stringify(data.completedDays));
+      }
+      if (data.config && typeof data.config === "object") {
+        localStorage.setItem("dailyBread_config_v1", JSON.stringify(data.config));
+      }
+      if (Array.isArray(data.planEntries) && data.planEntries.length) {
+        localStorage.setItem("dailyBread_plan_v1", JSON.stringify(data.planEntries));
+      }
+      if (typeof renderAll === "function") renderAll();
+    }
+  
+    window.addEventListener("load", () => {
+      pullFromFirebase().catch(console.error);
+    });
+  
+    document.addEventListener("change", () => {
+      syncToFirebase().catch(console.error);
+    });
+  </script>
+</body>
+</html>
+
+print("Saved index.html successfully. Length:", len(html_code))
